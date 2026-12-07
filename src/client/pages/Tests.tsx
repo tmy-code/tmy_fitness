@@ -7,8 +7,8 @@ import { newId } from '../api.ts';
 import { Layout, NotFound, Stepper } from '../components.tsx';
 import { preparerSon, signalFinRepos } from '../device.ts';
 import { formatChrono, formatCible, formatDate, formatDuree, todayIso } from '../format.ts';
-import { DescriptionExercice, PhotoExercice } from '../images.tsx';
-import { nomExercice, pageExercice } from '../lookup.ts';
+import { PhotoExercice } from '../images.tsx';
+import { descriptionExercice, nomExercice, pageExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
 import { Chrono } from './Entrainement.tsx';
 import { enqueue } from '../store.ts';
@@ -141,6 +141,9 @@ function EtapeEnCours({ methode, etape, numero, onValider }: { methode: Methode;
   const timed = enSecondes(etape.cible);
   const [value, setValue] = useState(etape.cible.type === 'reps' ? etape.cible.n : etape.cible.type === 'duree' ? etape.cible.secondes : 0);
   const page = pageExercice(methode, etape.exercice);
+  const description = descriptionExercice(methode, etape.exercice)?.trim() || (etape.exercice === 'A16'
+    ? 'Placez-vous face à un mur, les pieds à environ 50 cm de celui-ci. Posez les mains à plat sur le mur, bras tendus. Gardez le corps aligné, inspirez en pliant les coudes pour rapprocher la poitrine du mur, puis soufflez en repoussant le mur pour revenir au départ.'
+    : undefined);
   return (
     <section className="card saisie">
       <p className="eyebrow">Étape {numero}</p>
@@ -150,8 +153,13 @@ function EtapeEnCours({ methode, etape, numero, onValider }: { methode: Methode;
         {page ? ` · Descriptif p. ${page}` : ''}
       </p>
       <PhotoExercice exercice={etape.exercice} />
-      <DescriptionExercice methode={methode} exercice={etape.exercice} />
-      {etape.note ? <p className="consigne-note">{etape.note}</p> : null}
+      {description ? (
+        <div className="description-exercice">
+          <strong>Comment effectuer le mouvement</strong>
+          <p>{description}</p>
+        </div>
+      ) : null}
+      {etape.note ? <p className="consigne-note"><strong>Consigne du test : </strong>{etape.note}</p> : null}
       {timed ? <Chrono secondes={etape.cible.type === 'duree' ? etape.cible.secondes : undefined} onFin={setValue} /> : null}
       <p className="field-label">{timed ? 'Tenu' : 'Répétitions faites'}</p>
       <Stepper value={value} onChange={setValue} step={timed ? 5 : 1} format={timed ? formatDuree : undefined} />
