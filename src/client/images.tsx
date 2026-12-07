@@ -19,11 +19,11 @@ export function PhotoExercice({ exercice, petite = false }: { exercice: string; 
 }
 
 /** The Exercice's description, folded away until asked for; nothing when the Méthode has none. */
-export function DescriptionExercice({ methode, exercice }: { methode: Methode; exercice: string }) {
+export function DescriptionExercice({ methode, exercice, ouverte = false }: { methode: Methode; exercice: string; ouverte?: boolean }) {
   const texte = descriptionExercice(methode, exercice);
   if (!texte) return null;
   return (
-    <details className="description-exercice">
+    <details className="description-exercice" open={ouverte}>
       <summary>Description</summary>
       <p>{texte}</p>
     </details>
