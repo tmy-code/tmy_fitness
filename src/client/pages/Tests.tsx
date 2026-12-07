@@ -150,7 +150,7 @@ function EtapeEnCours({ methode, etape, numero, onValider }: { methode: Methode;
         {page ? ` · Descriptif p. ${page}` : ''}
       </p>
       <PhotoExercice exercice={etape.exercice} />
-      <DescriptionExercice methode={methode} exercice={etape.exercice} />
+      <DescriptionExercice methode={methode} exercice={etape.exercice} ouverte />
       {etape.note ? <p className="consigne-note">{etape.note}</p> : null}
       {timed ? <Chrono secondes={etape.cible.type === 'duree' ? etape.cible.secondes : undefined} onFin={setValue} /> : null}
       <p className="field-label">{timed ? 'Tenu' : 'Répétitions faites'}</p>

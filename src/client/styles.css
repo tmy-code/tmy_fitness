@@ -654,6 +654,20 @@ input.num {
   align-items: center;
   cursor: pointer;
   font-weight: 600;
+  gap: 8px;
+  list-style: none;
+}
+
+.description-exercice summary::-webkit-details-marker {
+  display: none;
+}
+
+.description-exercice summary::before {
+  content: '▸';
+}
+
+.description-exercice[open] summary::before {
+  content: '▾';
 }
 
 .description-exercice p {
