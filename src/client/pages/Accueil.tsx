@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { methode as methodeSchema, type Methode } from '../../shared/methode.ts';
 import type { Carnet } from '../../shared/carnet.ts';
-import { blocsFaitsDepuisDebut, etapeActuelle, ligneFrequence, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
+import { blocsFaitsDepuisDebut, blocsProposes, etapeActuelle, ligneFrequence, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { diagnosticNiveau, semainesDepuis } from '../../shared/stagnation.ts';
 import { Layout, NeedsConnection } from '../components.tsx';
 import { formatDate, pluriel, todayIso } from '../format.ts';
@@ -81,7 +81,11 @@ function Prochain({ methode, carnet, enCours }: { methode: Methode; carnet: Carn
         {niveau.nom} · {partie.nom}
       </h2>
       <p className="muted">
-        {faits.length > 0 ? `Split : reste ${restants.map((b) => b.nom).join(', ')}` : pluriel(partie.blocs.length, 'bloc', 'blocs')}
+        {faits.length > 0
+          ? `Split : reste ${restants.map((b) => b.nom).join(', ')}`
+          : partie.split
+            ? `Split conseillé · aujourd’hui : ${partie.blocs.filter((b) => blocsProposes(partie, carnet.entrainements).includes(b.id)).map((b) => b.nom).join(', ')}`
+            : pluriel(partie.blocs.length, 'bloc', 'blocs')}
       </p>
       {ligne.libelle ? (
         <p className={ligne.jourEntrainement ? 'ok small' : 'muted small'}>

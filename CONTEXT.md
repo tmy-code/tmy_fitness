@@ -49,7 +49,7 @@ Optional extra exercises a Niveau offers for a specific area (bras, cuisses, tai
 The warm-up done before every Entraînement (quick stretches, a few minutes of cardio, two light Séries of A).
 
 **Split**:
-Spreading one Séance or Programme over consecutive days by doing only some of its Blocs each day.
+Spreading one Séance or Programme over consecutive days by doing only some of its Blocs each day. The Méthode may advise the days (`split` on a Séance or Programme); the first day is then proposed by default, and the trainee can still tick every Bloc.
 
 **Routine de souplesse**:
 A sequence of stretches, each held for a time, from the book's Souplesse chapter; done on its own schedule, separate from Entraînements, and recorded only as done.

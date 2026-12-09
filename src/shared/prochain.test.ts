@@ -63,6 +63,26 @@ describe('optional and alternative Blocs', () => {
   });
 });
 
+describe('Split advised by the Méthode', () => {
+  const p1 = structuredClone(n1.parties[0]!);
+  p1.split = [['demo-1-p1-haut'], ['demo-1-p1-dos', 'demo-1-p1-jambes']];
+  const day = (date: string, blocs: string[]) => entrainementDemo(date, [], { niveau: 'demo-1', partie: p1.id, blocs });
+
+  it('proposes the first day, then the rest', () => {
+    expect(blocsProposes(p1, [])).toEqual(['demo-1-p1-haut']);
+    expect(blocsProposes(p1, [day('2026-11-02', ['demo-1-p1-haut'])])).toEqual(['demo-1-p1-dos', 'demo-1-p1-jambes']);
+  });
+
+  it('starts over with the first day once the round is complete', () => {
+    expect(blocsProposes(p1, [day('2026-11-02', ['demo-1-p1-haut']), day('2026-11-03', ['demo-1-p1-dos', 'demo-1-p1-jambes'])])).toEqual(['demo-1-p1-haut']);
+  });
+
+  it('proposes every Bloc when the advised days name none of them', () => {
+    p1.split = [['inconnu'], ['autre']];
+    expect(blocsProposes(p1, [])).toEqual(['demo-1-p1-haut', 'demo-1-p1-dos', 'demo-1-p1-jambes']);
+  });
+});
+
 describe('ligneFrequence', () => {
   it("uses the Niveau's Fréquence and counts days since the last Entraînement", () => {
     const entrainements = [entrainementDemo('2026-11-02', [], { niveau: 'demo-2' })];
