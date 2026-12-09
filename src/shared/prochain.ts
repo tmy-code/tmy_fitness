@@ -87,7 +87,10 @@ export function blocsProposes(partie: Partie, entrainements: Entrainement[]): st
     const dernier = groupe.length > 1 ? recents.flatMap((e) => e.blocs ?? []).find((b) => groupe.includes(b)) : undefined;
     proposes.push(dernier ?? groupe[0]!);
   }
-  return partie.blocs.map((b) => b.id).filter((b) => proposes.includes(b));
+  const tous = partie.blocs.map((b) => b.id).filter((b) => proposes.includes(b));
+  // Nothing done yet in this round: start with the first day of the Split the Méthode advises, if any.
+  const premierJour = faits.length === 0 ? tous.filter((b) => partie.split?.[0]?.includes(b)) : [];
+  return premierJour.length > 0 ? premierJour : tous;
 }
 
 /** Days between Entraînements for a Fréquence. */

@@ -88,6 +88,8 @@ export const partie = z.object({
   id,
   nom: z.string().trim().min(1).max(100),
   blocs: z.array(bloc).min(1),
+  /** How the Méthode advises spreading this workout over several days (Split): the Bloc ids of each day, in order. Proposed by default; left out when it advises none. */
+  split: z.array(z.array(id).min(1)).min(2).optional(),
   /** For a Programme: the target on one Consigne (and, if given, on one Exercice of it) that unlocks the next Programme. */
   passage: z.object({ consigne: id, exercice: exerciceCode.optional(), condition }).optional(),
 });

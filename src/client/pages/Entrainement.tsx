@@ -89,7 +89,11 @@ function Preparation({ methode, carnet, niveau, partie }: { methode: Methode; ca
       ) : null}
       <section className="card">
         <h2>Blocs du jour</h2>
-        <p className="muted small">Décochez des Blocs pour répartir la séance sur plusieurs jours (Split).</p>
+        <p className="muted small">
+          {partie.split && faits.length === 0
+            ? 'Split conseillé par la Méthode : le reste de la séance suivra un autre jour. Cochez tous les Blocs pour tout faire aujourd’hui.'
+            : 'Décochez des Blocs pour répartir la séance sur plusieurs jours (Split).'}
+        </p>
         <ul className="checklist">
           {partie.blocs.map((b) => (
             <li key={b.id}>
