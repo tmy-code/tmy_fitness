@@ -11,6 +11,7 @@ import { goBack } from '../router.ts';
 import { isAndroidApp, ouvrirFichier } from '../native.ts';
 import { serverUrl } from '../server.ts';
 import { enqueue, useStore } from '../store.ts';
+import { UpdateSettings } from '../updater/UpdateSettings.tsx';
 import { ChargerMethode } from './Accueil.tsx';
 import { AdresseServeur } from './Serveur.tsx';
 
@@ -67,6 +68,8 @@ export function ReglagesPage({ methode, carnet }: { methode: Methode; carnet: Ca
           <p className="banner banner-warn">Nécessite une connexion au serveur.</p>
         )}
       </section>
+
+      {isAndroidApp ? <UpdateSettings /> : null}
 
       {isAndroidApp ? (
         <section className="card">
