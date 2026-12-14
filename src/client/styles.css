@@ -238,21 +238,9 @@ section {
 }
 
 .sync-synced {
-  min-width: 32px;
-  justify-content: center;
-  padding: 4px 8px;
   background: var(--success-bg);
   border-color: var(--success-border);
   color: var(--success-text);
-}
-
-/* "À jour" is only an icon; the word stays for screen readers. */
-.sync-synced .sync-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .sync-syncing {
