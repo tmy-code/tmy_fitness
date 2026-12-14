@@ -190,12 +190,10 @@ function SyncBadge() {
     label = 'À jour';
     tone = 'synced';
   }
-  const icon: IconName = tone === 'synced' ? 'check' : tone === 'offline' ? 'cloudOff' : 'sync';
   const hint = `${label} · Toucher pour synchroniser`;
   return (
     <button type="button" className={`sync sync-${tone}`} onClick={() => void sync()} title={hint} aria-label={hint}>
-      <Icon name={icon} />
-      <span className="sync-label">{label}</span>
+      {label}
     </button>
   );
 }
