@@ -157,7 +157,7 @@ export function AjusterPage({ methode, carnet, consigneId }: { methode: Methode;
   }
 
   return (
-    <Layout title={`Ajuster · ${nomExercice(methode, base.exercice)}`} back={`/consigne/${consigneId}`}>
+    <Layout title={`Ajuster · ${nomExercice(methode, base.exercice)}`} back={`/consigne/${consigneId}`} entry>
       <p className="muted small">Vos changements s’appliquent par-dessus la consigne du livre et sont conservés si la Méthode est rechargée.</p>
       {series.map((s, i) => (
         <section className="card" key={i}>
