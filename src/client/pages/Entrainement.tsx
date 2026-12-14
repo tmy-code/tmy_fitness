@@ -510,7 +510,7 @@ function AbandonButton() {
   return (
     <button
       type="button"
-      className="button button-small button-danger"
+      className="button button-danger"
       onClick={async () => {
         if (!(await confirmAction('Abandonner cet entraînement ? Les séries saisies seront perdues.', { confirm: 'Abandonner l’entraînement', cancel: 'Continuer' }))) return;
         void saveBrouillon(null);
