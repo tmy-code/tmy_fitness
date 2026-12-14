@@ -94,7 +94,7 @@ export const UI = {
   downloadingProgress: (percent: string, done: string, total: string) => `Téléchargement… ${percent} (${done} sur ${total})`,
   waitingForNetwork: 'En attente de connexion…',
   hintNotifications: 'Vous pouvez continuer à utiliser l’application, une notification vous préviendra.',
-  hintNoNotifications: 'Les notifications sont désactivées : à la fin du téléchargement, ouvrez Réglages puis « Voir la nouvelle version » pour installer.',
+  hintNoNotifications: 'Les notifications sont désactivées : à la fin du téléchargement, ouvrez Réglages puis « Installer ».',
   cancelDownload: 'Annuler le téléchargement',
   keepUsing: 'Continuer à utiliser l’application',
   verifying: 'Vérification du fichier…',
@@ -111,5 +111,5 @@ export const UI = {
   latest: 'Vous avez la dernière version.',
   available: (version: string) => `Version ${version} disponible`,
   inProgress: 'Mise à jour en cours',
-  seeNewVersion: 'Voir la nouvelle version',
+  seeProgress: 'Voir la progression',
 };
