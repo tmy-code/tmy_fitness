@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Carnet, Entrainement } from '../../shared/carnet.ts';
 import type { Methode } from '../../shared/methode.ts';
 import { Layout, NotFound } from '../components.tsx';
+import { confirmAction, showToast } from '../feedback.ts';
 import { formatDate } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
@@ -18,7 +19,7 @@ function titre(methode: Methode, e: Entrainement): string {
 export function CarnetPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
   const list = carnet.entrainements.filter((e) => e.termine).toReversed();
   return (
-    <Layout title="Carnet" back="/">
+    <Layout title="Carnet">
       {list.length === 0 ? <p className="empty muted">Aucun entraînement enregistré.</p> : null}
       {list.map((e) => (
         <a className="card" key={e.id} href={`#/carnet/${e.id}`}>
@@ -50,7 +51,7 @@ export function CarnetDetail({ methode, carnet, id }: { methode: Methode; carnet
   }
 
   return (
-    <Layout title={formatDate(original.date)} back="/carnet">
+    <Layout title={formatDate(original.date)} back="/carnet" entry>
       <h2>{titre(methode, original)}</h2>
       <label className="field">
         <span className="field-label">Date</span>
@@ -100,10 +101,11 @@ export function CarnetDetail({ methode, carnet, id }: { methode: Methode; carnet
       <button
         type="button"
         className="button button-danger button-block"
-        onClick={() => {
-          if (!window.confirm('Supprimer cet entraînement du Carnet ?')) return;
+        onClick={async () => {
+          if (!(await confirmAction('Supprimer cet entraînement du Carnet ? Ses séries seront perdues.', { confirm: 'Supprimer l’entraînement' }))) return;
           void enqueue({ kind: 'supprimer-entrainement', id: original.id });
           navigate('/carnet', { replace: true });
+          showToast('Entraînement supprimé');
         }}
       >
         Supprimer

@@ -32,17 +32,40 @@ h2 {
 main {
   max-width: 720px;
   margin: 0 auto;
-  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  /* Room for the bottom menu bar. */
+  padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+/* A screen without the menu bar (entry, first launch). */
+main.entry {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
 
 section {
   margin-bottom: 24px;
 }
 
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  flex: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* App bar and menu, as in the other TMY apps. */
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -52,44 +75,193 @@ section {
   color: var(--text);
 }
 
-.topbar h1 {
-  flex: 1;
-  font-size: 1.1rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.topbar-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+.topbar-end {
+  justify-content: flex-end;
+}
+
+.home-link {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  padding: 6px 4px;
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin-left: -12px;
   font-size: 2rem;
   line-height: 1;
   text-decoration: none;
-  padding: 0 8px 4px 0;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.icon-button .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-button:active {
+  background: var(--hover);
+}
+
+.page-title {
+  font-size: 1.4rem;
+  line-height: 1.25;
+  margin: 0 0 12px;
+}
+
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.page-title-row .page-title {
+  margin: 0;
+  min-width: 0;
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 4px 4px env(safe-area-inset-bottom);
+  background: var(--base);
+  border-top: 1px solid var(--border);
+}
+
+.tabbar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.tabbar a span {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabbar .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.tabbar a.active {
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 2px 0 var(--text);
+}
+
+/* Wide screens: the menu moves into the top bar. */
+@media (min-width: 1000px) {
+  .tabbar {
+    position: static;
+    display: flex;
+    gap: 4px;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .tabbar a {
+    flex-direction: row;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+  }
+
+  .tabbar a.active {
+    background: var(--elevated);
+    box-shadow: none;
+  }
+
+  main {
+    padding-bottom: 32px;
+  }
 }
 
 .sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 4px 12px;
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .sync-synced {
+  min-width: 32px;
+  justify-content: center;
+  padding: 4px 8px;
   background: var(--success-bg);
-  border: 1px solid var(--success-border);
+  border-color: var(--success-border);
   color: var(--success-text);
+}
+
+/* "À jour" is only an icon; the word stays for screen readers. */
+.sync-synced .sync-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .sync-syncing {
   background: var(--info-bg);
-  border: 1px solid var(--info-border);
+  border-color: var(--info-border);
   color: var(--info-text);
 }
 
 .sync-offline {
   background: var(--warning-bg);
-  border: 1px solid var(--warning-border);
+  border-color: var(--warning-border);
   color: var(--warning-text);
 }
 
@@ -112,14 +284,8 @@ section {
   border-color: var(--text);
 }
 
-.menu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 12px;
-}
-
-.menu .card:first-child {
-  grid-column: 1 / -1;
+a.card {
+  color: inherit;
 }
 
 .eyebrow {
@@ -196,6 +362,108 @@ label.button.disabled {
   min-height: 36px;
   padding: 4px 12px;
   font-size: 0.9rem;
+}
+
+.button-secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.button-danger-solid,
+.button-danger-solid:active:not(:disabled) {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions .button {
+  flex: 1 1 140px;
+}
+
+/* Toast and confirm dialog (same as the other TMY apps). */
+.toast-host {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+body:has(main.entry) .toast-host {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  width: 100%;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  pointer-events: auto;
+  animation: toast-in 0.2s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.toast span {
+  flex: 1;
+}
+
+.toast button {
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toast .toast-close {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.confirm {
+  width: min(420px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--elevated);
+  color: var(--text);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.confirm p {
+  margin: 0 0 20px;
+  font-size: 1.05rem;
 }
 
 .button-block {
@@ -304,11 +572,6 @@ textarea:disabled {
 .banner ul {
   margin: 4px 0 8px;
   padding-left: 20px;
-}
-
-body > .banner {
-  max-width: 720px;
-  margin: 12px auto;
 }
 
 .checklist {
@@ -444,7 +707,7 @@ body > .banner {
 .repos {
   position: fixed;
   inset: 0;
-  z-index: 5;
+  z-index: 8;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -757,6 +1020,16 @@ a.card:active,
     background: var(--surface);
   }
 
+  .button-danger-solid:hover:not(:disabled) {
+    background: var(--error-text);
+    border-color: var(--error-text);
+  }
+
+  .icon-button:hover,
+  .tabbar a:hover {
+    color: var(--text);
+  }
+
   .stepper button:hover:not(:disabled),
   a.card:hover,
   .choice:hover:not(:disabled) {
@@ -772,6 +1045,7 @@ a.card:active,
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
   }
 }

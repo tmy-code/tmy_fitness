@@ -77,7 +77,7 @@ export function App() {
   if (needsServerAddress(store)) return <PremierLancement />;
   if (!view) {
     return (
-      <Layout title="_fitness">
+      <Layout title="Accueil">
         <div className="empty">
           {syncing ? (
             <p>Chargement…</p>

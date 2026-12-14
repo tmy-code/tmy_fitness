@@ -8,6 +8,7 @@ import { etapeDe } from '../../shared/progression.ts';
 import { etapeActuelle, libelleFrequence, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { newId } from '../api.ts';
 import { Layout, NotFound } from '../components.tsx';
+import { confirmAction } from '../feedback.ts';
 import { formatDate, todayIso } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
@@ -29,8 +30,8 @@ export function NiveauxPage({ methode, carnet }: { methode: Methode; carnet: Car
             key={n.id}
             className={`card choice ${n.id === actuel?.id ? 'card-accent' : ''}`}
             disabled={n.id === actuel?.id}
-            onClick={() => {
-              if (!window.confirm(`Commencer le ${n.nom} aujourd’hui ?`)) return;
+            onClick={async () => {
+              if (!(await confirmAction(`Commencer le ${n.nom} aujourd’hui ?`, { confirm: 'Commencer', danger: false }))) return;
               void enqueue({ kind: 'parcours', data: { id: newId(), niveau: n.id, debut: todayIso(), boucle: false } });
               navigate('/');
             }}

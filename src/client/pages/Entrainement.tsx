@@ -9,6 +9,7 @@ import { etapeDe } from '../../shared/progression.ts';
 import { nouvelEntrainement, objectifsAvecReglages, reposApres, serieCourante, suggestionsFin } from '../../shared/seance.ts';
 import { newId } from '../api.ts';
 import { Layout, Stepper } from '../components.tsx';
+import { confirmAction } from '../feedback.ts';
 import { preparerSon, signalFinRepos, useEcranAllume } from '../device.ts';
 import { formatChrono, formatDuree, formatValeur, todayIso } from '../format.ts';
 import { DescriptionExercice, PhotoExercice } from '../images.tsx';
@@ -42,7 +43,7 @@ export function EntrainementPage({ methode, carnet }: { methode: Methode; carnet
   }
   const position = serieCourante(brouillon.entrainement);
   return (
-    <Layout title={`${niveau.nom} · ${partie.nom}`} back="/">
+    <Layout title={`${niveau.nom} · ${partie.nom}`} back="/" entry>
       {brouillon.repos ? <Repos repos={brouillon.repos} brouillon={brouillon} /> : null}
       {position ? (
         <EnCours methode={methode} carnet={carnet} brouillon={brouillon} partie={partie} position={position} lieu={lieu} />
@@ -510,8 +511,8 @@ function AbandonButton() {
     <button
       type="button"
       className="button button-small button-danger"
-      onClick={() => {
-        if (!window.confirm('Abandonner cet entraînement ? Les séries saisies seront perdues.')) return;
+      onClick={async () => {
+        if (!(await confirmAction('Abandonner cet entraînement ? Les séries saisies seront perdues.', { confirm: 'Abandonner l’entraînement', cancel: 'Continuer' }))) return;
         void saveBrouillon(null);
         navigate('/', { replace: true });
       }}

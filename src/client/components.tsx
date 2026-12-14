@@ -1,24 +1,168 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Operation } from '../shared/operations.ts';
+import { dismissToast, useFeedback } from './feedback.ts';
+import { Icon, type IconName } from './icons.tsx';
+import { useRoute } from './router.ts';
 import { dismissRejected, needsServerAddress, sync, useStore } from './store.ts';
 
-export function Layout({ title, back, actions, children }: { title: string; back?: string; actions?: ReactNode; children: ReactNode }) {
+/** The tabs of the bottom menu (top bar on a wide screen), as in the other TMY apps. */
+const TABS: readonly { key: string; path: string; label: string; icon: IconName }[] = [
+  { key: 'accueil', path: '/', label: 'Accueil', icon: 'home' },
+  { key: 'progres', path: '/progres', label: 'Progrès', icon: 'progres' },
+  { key: 'carnet', path: '/carnet', label: 'Carnet', icon: 'carnet' },
+  { key: 'souplesse', path: '/souplesse', label: 'Souplesse', icon: 'souplesse' },
+];
+
+function currentTab(route: string[]): string {
+  if (route[0] === undefined) return 'accueil';
+  return TABS.find((t) => t.key === route[0])?.key ?? '';
+}
+
+function TabBar() {
+  const current = currentTab(useRoute());
+  return (
+    <nav className="tabbar" aria-label="Menu principal">
+      {TABS.map((t) => (
+        <a key={t.key} href={`#${t.path}`} className={t.key === current ? 'active' : undefined} aria-current={t.key === current ? 'page' : undefined}>
+          <Icon name={t.icon} />
+          <span>{t.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function Layout({
+  title,
+  back,
+  titleAction,
+  entry,
+  bare,
+  children,
+}: {
+  title: string;
+  /** Inner screen: a back arrow before the wordmark leads there. */
+  back?: string;
+  /** Sits right next to the page's name, for acting on what it names. */
+  titleAction?: ReactNode;
+  /** A screen with typed input or a workout in progress: no tab bar, so a stray tap cannot leave it. */
+  entry?: boolean;
+  /** First launch: no tabs, nothing to sync with yet. */
+  bare?: boolean;
+  children: ReactNode;
+}) {
+  const route = useRoute();
+  // "_fitness" sits at the left of every top bar and leads home; the page's own name is its heading below. The home screen
+  // would only repeat it, so its heading is for screen readers only.
+  const home = route[0] === undefined && back === undefined;
   return (
     <>
       <header className="topbar">
-        {back !== undefined ? (
-          <a className="back" href={`#${back}`} aria-label="Retour">
-            ‹
+        <div className="topbar-side">
+          {back !== undefined ? (
+            <a className="back" href={`#${back}`} aria-label="Retour">
+              ‹
+            </a>
+          ) : null}
+          <a className="home-link" href="#/">
+            _fitness
           </a>
-        ) : null}
-        <h1>{title}</h1>
-        <SyncBadge />
-        {actions}
+        </div>
+        {entry || bare ? null : <TabBar />}
+        <div className="topbar-side topbar-end">
+          {bare ? null : (
+            <>
+              <SyncBadge />
+              {entry || route[0] === 'reglages' ? null : (
+                <a className="icon-button" href="#/reglages" aria-label="Réglages" title="Réglages">
+                  <Icon name="settings" />
+                </a>
+              )}
+            </>
+          )}
+        </div>
       </header>
-      <VersionBanner />
-      <RejectedBanner />
-      <main>{children}</main>
+      <main className={entry || bare ? 'entry' : undefined}>
+        <VersionBanner />
+        <RejectedBanner />
+        {titleAction ? (
+          <div className="page-title-row">
+            <h1 className="page-title">{title}</h1>
+            {titleAction}
+          </div>
+        ) : (
+          <h1 className={home ? 'visually-hidden' : 'page-title'}>{title}</h1>
+        )}
+        {children}
+      </main>
+      <ToastHost />
+      <ConfirmHost />
     </>
+  );
+}
+
+/** A short message after an action, with Undo when the action can be taken back. */
+function ToastHost() {
+  const { toast } = useFeedback();
+  return (
+    <div className="toast-host" role="status" aria-live="polite">
+      {toast ? (
+        <div className="toast" key={toast.id}>
+          <span>{toast.text}</span>
+          {toast.undo ? (
+            <button
+              type="button"
+              onClick={() => {
+                const undo = toast.undo!;
+                dismissToast();
+                void undo.run();
+              }}
+            >
+              {toast.undo.label}
+            </button>
+          ) : null}
+          <button type="button" className="toast-close" onClick={dismissToast} aria-label="Fermer">
+            ×
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The app's own confirm dialog (never window.confirm): the safe choice is first and focused, the other button names the action. */
+function ConfirmHost() {
+  const { confirm } = useFeedback();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    if (confirm && !el.open) el.showModal();
+    if (!confirm && el.open) el.close();
+  }, [confirm]);
+  return (
+    <dialog
+      ref={dialog}
+      className="confirm"
+      onCancel={(e) => {
+        e.preventDefault();
+        confirm?.resolve(false);
+      }}
+    >
+      {confirm ? (
+        <>
+          <p>{confirm.message}</p>
+          <div className="actions">
+            <button type="button" className="button button-secondary" autoFocus onClick={() => confirm.resolve(false)}>
+              {confirm.cancelLabel}
+            </button>
+            <button type="button" className={`button ${confirm.danger ? 'button-danger-solid' : 'button-primary'}`} onClick={() => confirm.resolve(true)}>
+              {confirm.confirmLabel}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </dialog>
   );
 }
 
@@ -46,9 +190,12 @@ function SyncBadge() {
     label = 'À jour';
     tone = 'synced';
   }
+  const icon: IconName = tone === 'synced' ? 'check' : tone === 'offline' ? 'cloudOff' : 'sync';
+  const hint = `${label} · Toucher pour synchroniser`;
   return (
-    <button type="button" className={`sync sync-${tone}`} onClick={() => void sync()} title="Toucher pour synchroniser">
-      {label}
+    <button type="button" className={`sync sync-${tone}`} onClick={() => void sync()} title={hint} aria-label={hint}>
+      <Icon name={icon} />
+      <span className="sync-label">{label}</span>
     </button>
   );
 }
@@ -106,7 +253,7 @@ function RejectedBanner() {
         ))}
       </ul>
       <button type="button" className="button button-small" onClick={() => void dismissRejected()}>
-        OK
+        Fermer
       </button>
     </div>
   );

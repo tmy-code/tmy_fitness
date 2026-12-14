@@ -14,7 +14,7 @@ export function ProgresPage({ methode, carnet }: { methode: Methode; carnet: Car
   const refs = new Set(carnet.entrainements.flatMap((e) => e.exercices.filter((x) => x.exercice === exercice).map((x) => x.ref)));
   const timed = [...refs].some((ref) => lieux.get(ref)?.consigne.series.every((s) => enSecondes(s.cible)));
   return (
-    <Layout title="Progrès" back="/">
+    <Layout title="Progrès">
       <section>
         <h2>Par exercice</h2>
         {exercices.length === 0 ? (

@@ -11,7 +11,7 @@ import { Chrono } from './Entrainement.tsx';
 
 export function SouplessePage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
   return (
-    <Layout title="Souplesse" back="/">
+    <Layout title="Souplesse">
       {methode.souplesse.length === 0 ? <p className="empty muted">La Méthode chargée ne contient pas de routine de souplesse.</p> : null}
       {methode.souplesse.map((r) => {
         const derniere = carnet.entrainements.filter((e) => e.kind === 'souplesse' && e.routine === r.id && e.termine).at(-1);
@@ -44,7 +44,7 @@ export function RoutineRun({ methode, routineId }: { methode: Methode; routineId
   }
 
   return (
-    <Layout title={routine.nom} back="/souplesse">
+    <Layout title={routine.nom} back="/souplesse" entry>
       {etirement ? (
         <section className="card saisie" key={index}>
           <p className="eyebrow">

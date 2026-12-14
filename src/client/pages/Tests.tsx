@@ -98,7 +98,7 @@ function TestEtapes({ methode, test, essai }: { methode: Methode; test: Test; es
   }
 
   return (
-    <Layout title={test.nom} back="/tests">
+    <Layout title={test.nom} back="/tests" entry>
       {current ? (
         <section className="card">
           <h2>Étapes faites</h2>

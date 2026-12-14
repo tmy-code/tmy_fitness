@@ -16,7 +16,7 @@ export function AccueilPage({ methode, carnet }: { methode: Methode | null; carn
   const niveau = niveauActuel(methode, carnet);
   const etape = etapeActuelle(carnet.parcours);
   return (
-    <Layout title="_fitness">
+    <Layout title="Accueil">
       {brouillon ? (
         <a className="card card-accent" href="#/entrainement">
           <h2>Entraînement en cours</h2>
@@ -39,28 +39,15 @@ export function AccueilPage({ methode, carnet }: { methode: Methode | null; carn
         <Prochain methode={methode} carnet={carnet} enCours={!!brouillon} />
       )}
 
-      <nav className="menu">
-        {niveau ? (
-          <a className="card" href="#/niveaux">
-            <h2>{niveau.nom}</h2>
-            <p className="muted">
-              {etape?.boucle ? 'Boucle · ' : ''}depuis le {etape ? formatDate(etape.debut) : '—'}
-            </p>
-          </a>
-        ) : null}
-        <a className="card" href="#/progres">
-          <h2>Progrès</h2>
+      {niveau ? (
+        <a className="card card-link" href="#/niveaux">
+          <p className="eyebrow">Niveau</p>
+          <h2>{niveau.nom}</h2>
+          <p className="muted">
+            {etape?.boucle ? 'Boucle · ' : ''}depuis le {etape ? formatDate(etape.debut) : '—'}
+          </p>
         </a>
-        <a className="card" href="#/carnet">
-          <h2>Carnet</h2>
-        </a>
-        <a className="card" href="#/souplesse">
-          <h2>Souplesse</h2>
-        </a>
-        <a className="card" href="#/reglages">
-          <h2>Réglages</h2>
-        </a>
-      </nav>
+      ) : null}
     </Layout>
   );
 }
@@ -122,7 +109,7 @@ function Prochain({ methode, carnet, enCours }: { methode: Methode; carnet: Carn
 function SansMethode() {
   const { reachable, syncing } = useStore();
   return (
-    <Layout title="_fitness">
+    <Layout title="Accueil">
       <section className="card">
         <h2>Aucune Méthode chargée</h2>
         <p className="muted">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NeedsConnection } from './components.tsx';
+import { confirmAction } from './feedback.ts';
 import type { ImageExercice, Methode } from '../shared/methode.ts';
 import { useImageSrc } from './image-cache.ts';
 import { codeDepuisNom, descriptionExercice } from './lookup.ts';
@@ -287,8 +288,8 @@ function GererImageBureau({ exercice }: { exercice: string }) {
             type="button"
             className="button button-small"
             disabled={busy || !reachable}
-            onClick={() => {
-              if (confirm(`Supprimer l’image de ${exercice} ?`)) void run(() => clearImage(exercice), 'Image supprimée');
+            onClick={async () => {
+              if (await confirmAction(`Supprimer l’image de ${exercice} ?`, { confirm: 'Supprimer l’image' })) void run(() => clearImage(exercice), 'Image supprimée');
             }}
           >
             Supprimer
