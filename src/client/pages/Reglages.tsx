@@ -69,8 +69,6 @@ export function ReglagesPage({ methode, carnet }: { methode: Methode; carnet: Ca
         )}
       </section>
 
-      {isAndroidApp ? <UpdateSettings /> : null}
-
       {isAndroidApp ? (
         <section className="card">
           <h2>Serveur</h2>
@@ -95,6 +93,9 @@ export function ReglagesPage({ methode, carnet }: { methode: Methode; carnet: Ca
         )}
         <ChargerMethode />
       </section>
+
+      {/* Always last, in every app: the version is found at the same place. */}
+      {isAndroidApp ? <UpdateSettings /> : null}
     </Layout>
   );
 }
