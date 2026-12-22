@@ -1,14 +1,27 @@
 import { useState, type PointerEvent } from 'react';
-import type { Carnet } from '../../shared/carnet.ts';
+import type { Carnet, TypeSerie } from '../../shared/carnet.ts';
 import { enSecondes, type Methode } from '../../shared/methode.ts';
+import { exercicesConnus, progresPersonnalise } from '../../shared/personnalise.ts';
 import { dureesParcours, exercicesPratiques, marqueursReprise, progresExercice, type PointProgres } from '../../shared/progres.ts';
 import { Layout } from '../components.tsx';
-import { formatDate, pluriel, todayIso } from '../format.ts';
+import { formatDate, formatDuree, formatPoids, pluriel, todayIso } from '../format.ts';
 import { indexConsignes, nomExercice } from '../lookup.ts';
+
+/** How each type of Série of an Exercice personnalisé is graphed. */
+const GRAPHES: Record<TypeSerie, { titre: string; format: (v: number) => string; formatMeilleure?: (v: number) => string; libelles?: { total: string; meilleure: string } }> = {
+  reps: { titre: 'Total de répétitions par séance', format: (v) => `${v} rép.` },
+  poids: { titre: 'Poids le plus lourd par séance (kg)', format: formatPoids, libelles: { total: 'Poids', meilleure: 'Répétitions à ce poids' } },
+  duree: { titre: 'Durée totale par séance (secondes)', format: formatDuree, formatMeilleure: formatDuree },
+};
 
 export function ProgresPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
   const exercices = exercicesPratiques(carnet.entrainements);
-  const [exercice, setExercice] = useState(exercices[0] ?? '');
+  const personnalises = exercicesConnus(carnet.personnalises);
+  // "m:" a code of the Méthode, "p:" a free name, so the two can never clash.
+  const valeurs = [...exercices.map((code) => `m:${code}`), ...personnalises.map((c) => `p:${c.cle}`)];
+  const [choix, setChoix] = useState('');
+  const actuel = valeurs.includes(choix) ? choix : (valeurs[0] ?? '');
+  const exercice = actuel.startsWith('m:') ? actuel.slice(2) : '';
   // Results are seconds when the Exercice was done for a Consigne whose Séries are all timed.
   const lieux = indexConsignes(methode);
   const refs = new Set(carnet.entrainements.flatMap((e) => e.exercices.filter((x) => x.exercice === exercice).map((x) => x.ref)));
@@ -17,23 +30,40 @@ export function ProgresPage({ methode, carnet }: { methode: Methode; carnet: Car
     <Layout title="Progrès">
       <section>
         <h2>Par exercice</h2>
-        {exercices.length === 0 ? (
+        {valeurs.length === 0 ? (
           <p className="muted">Les graphiques apparaîtront après votre premier entraînement.</p>
         ) : (
           <>
-            <select className="button-block" value={exercice} onChange={(e) => setExercice(e.target.value)}>
-              {exercices.map((code) => (
-                <option key={code} value={code}>
-                  {nomExercice(methode, code)}
-                </option>
-              ))}
+            <select className="button-block" aria-label="Exercice" value={actuel} onChange={(e) => setChoix(e.target.value)}>
+              {exercices.length > 0 ? (
+                <optgroup label="Méthode">
+                  {exercices.map((code) => (
+                    <option key={code} value={`m:${code}`}>
+                      {nomExercice(methode, code)}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {personnalises.length > 0 ? (
+                <optgroup label="Personnalisés">
+                  {personnalises.map((c) => (
+                    <option key={c.cle} value={`p:${c.cle}`}>
+                      {c.exercice.nom}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
-            <Graphique
-              points={progresExercice(exercice, carnet.entrainements)}
-              marqueurs={marqueursReprise(exercice, carnet)}
-              unite={timed ? 's' : 'rép.'}
-              titre={`Total ${timed ? 'tenu (secondes)' : 'de répétitions'} par entraînement`}
-            />
+            {exercice ? (
+              <Graphique
+                points={progresExercice(exercice, carnet.entrainements)}
+                marqueurs={marqueursReprise(exercice, carnet)}
+                format={(v) => `${v} ${timed ? 's' : 'rép.'}`}
+                titre={`Total ${timed ? 'tenu (secondes)' : 'de répétitions'} par entraînement`}
+              />
+            ) : (
+              progresPersonnalise(actuel.slice(2), carnet.personnalises).map(({ type, points }) => <Graphique key={`${actuel}-${type}`} points={points} marqueurs={[]} {...GRAPHES[type]} />)
+            )}
           </>
         )}
       </section>
@@ -48,7 +78,21 @@ const H = 180;
 const PAD = { top: 12, right: 12, bottom: 24, left: 32 };
 
 /** A single-series line: total per Entraînement, with Mini-boucle and Boucle markers. Tap a point for its values. */
-function Graphique({ points, marqueurs, unite, titre }: { points: PointProgres[]; marqueurs: { date: string; kind: string }[]; unite: string; titre: string }) {
+function Graphique({
+  points,
+  marqueurs,
+  format,
+  formatMeilleure = String,
+  libelles = { total: 'Total', meilleure: 'Meilleure série' },
+  titre,
+}: {
+  points: PointProgres[];
+  marqueurs: { date: string; kind: string }[];
+  format: (v: number) => string;
+  formatMeilleure?: (v: number) => string;
+  libelles?: { total: string; meilleure: string };
+  titre: string;
+}) {
   const [actif, setActif] = useState<number | null>(null);
   if (points.length === 0) return <p className="muted">Pas encore de données.</p>;
   const time = (d: string) => Date.parse(`${d}T00:00:00Z`);
@@ -78,10 +122,7 @@ function Graphique({ points, marqueurs, unite, titre }: { points: PointProgres[]
       <div className="chart-tooltip" aria-live="polite">
         {point ? (
           <>
-            <strong>
-              {point.total} {unite}
-            </strong>{' '}
-            · meilleure série {point.meilleure} · {formatDate(point.date)}
+            <strong>{format(point.total)}</strong> · {libelles.meilleure.toLowerCase()} {formatMeilleure(point.meilleure)} · {formatDate(point.date)}
           </>
         ) : (
           <span className="muted">Touchez le graphique pour voir les valeurs.</span>
@@ -92,7 +133,7 @@ function Graphique({ points, marqueurs, unite, titre }: { points: PointProgres[]
           <g key={t}>
             <line className="chart-grid" x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
             <text className="chart-axis" x={PAD.left - 6} y={y(t) + 4} textAnchor="end">
-              {t}
+              {String(t).replace('.', ',')}
             </text>
           </g>
         ))}
@@ -127,16 +168,17 @@ function Graphique({ points, marqueurs, unite, titre }: { points: PointProgres[]
           <thead>
             <tr>
               <th>Date</th>
-              <th>Total</th>
-              <th>Meilleure série</th>
+              <th>{libelles.total}</th>
+              <th>{libelles.meilleure}</th>
             </tr>
           </thead>
           <tbody>
-            {[...points].reverse().map((p) => (
-              <tr key={p.date}>
+            {[...points].reverse().map((p, i) => (
+              // Two workouts can share a day.
+              <tr key={i}>
                 <td>{formatDate(p.date)}</td>
-                <td>{p.total}</td>
-                <td>{p.meilleure}</td>
+                <td>{format(p.total)}</td>
+                <td>{formatMeilleure(p.meilleure)}</td>
               </tr>
             ))}
           </tbody>
@@ -179,6 +221,7 @@ function Calendrier({ carnet }: { carnet: Carnet }) {
     set.add(e.kind === 'souplesse' ? 'souplesse' : 'entrainement');
     kinds.set(e.date, set);
   }
+  for (const e of carnet.personnalises) kinds.set(e.date, new Set(kinds.get(e.date)).add('entrainement'));
   const today = new Date(`${todayIso()}T12:00:00`);
   const start = new Date(today);
   start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - 7 * 11);

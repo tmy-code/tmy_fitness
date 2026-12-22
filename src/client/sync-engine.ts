@@ -1,4 +1,4 @@
-import type { Carnet } from '../shared/carnet.ts';
+import { emptyCarnet, type Carnet } from '../shared/carnet.ts';
 import type { ImageExercice, Methode } from '../shared/methode.ts';
 import { applyOperations, enqueueOp, opRequest, type Operation } from '../shared/operations.ts';
 import { ApiError, NetworkError, VersionError } from './api.ts';
@@ -79,8 +79,8 @@ export function createSyncEngine({ storage, request, afterSnapshot, ready = () =
     const next = { ...state, ...patch };
     if ('serverSnapshot' in patch || 'outbox' in patch) {
       const s = next.serverSnapshot;
-      // Copies saved before pictures existed have no list of them.
-      next.view = s ? { methode: s.methode, carnet: applyOperations(s.carnet, next.outbox), images: s.images ?? [] } : null;
+      // Copies saved by an earlier version lack the lists added since (pictures, custom workouts).
+      next.view = s ? { methode: s.methode, carnet: applyOperations({ ...emptyCarnet(), ...s.carnet }, next.outbox), images: s.images ?? [] } : null;
     }
     state = next;
     listeners.forEach((l) => l());

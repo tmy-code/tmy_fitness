@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { z, type ZodType } from 'zod';
-import { reglages, type Carnet, type Entrainement } from '../shared/carnet.ts';
+import { reglages, type Carnet, type Entrainement, type EntrainementPersonnalise } from '../shared/carnet.ts';
 import { RECORDS, type RecordData, type RecordName } from '../shared/operations.ts';
 import { API_VERSION, API_VERSION_HEADER } from '../shared/api-version.ts';
 import { methode, type ImageExercice, type Methode } from '../shared/methode.ts';
@@ -70,6 +70,7 @@ export function readCarnet(db: DatabaseSync): Carnet {
   const reglagesRow = db.prepare('SELECT json FROM reglages WHERE id = 1').get() as { json: string } | undefined;
   return {
     entrainements: all('SELECT json FROM entrainements ORDER BY date, updated_at').map((r) => JSON.parse(r.json as string) as Entrainement),
+    personnalises: all('SELECT json FROM personnalises ORDER BY date, updated_at').map((r) => JSON.parse(r.json as string) as EntrainementPersonnalise),
     parcours: all('SELECT id, niveau, debut, boucle FROM parcours ORDER BY debut, created_at').map((r) => ({
       id: r.id as string,
       niveau: r.niveau as string,
@@ -106,6 +107,16 @@ const WRITERS: { [K in RecordName]: { upsert(db: DatabaseSync, data: RecordData<
         )
         .run(data.id, data.date, data.kind, data.termine ? 1 : 0, JSON.stringify(data), now()),
     remove: (db, key) => void db.prepare('DELETE FROM entrainements WHERE id = ?').run(key),
+  },
+  personnalise: {
+    upsert: (db, data) =>
+      void db
+        .prepare(
+          `INSERT INTO personnalises (id, date, json, updated_at) VALUES (?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET date = excluded.date, json = excluded.json, updated_at = excluded.updated_at`,
+        )
+        .run(data.id, data.date, JSON.stringify(data), now()),
+    remove: (db, key) => void db.prepare('DELETE FROM personnalises WHERE id = ?').run(key),
   },
   parcours: {
     upsert: (db, data) =>
@@ -295,7 +306,7 @@ export function createApp(db: DatabaseSync): Hono {
   });
 
   app.get('/api/export.csv', (c) => {
-    const csv = exportCsv(readMethode(db), readCarnet(db).entrainements);
+    const csv = exportCsv(readMethode(db), readCarnet(db));
     c.header('content-type', 'text/csv; charset=utf-8');
     c.header('content-disposition', `attachment; filename="carnet-${now().slice(0, 10)}.csv"`);
     return c.body(csv);

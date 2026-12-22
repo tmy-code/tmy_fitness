@@ -18,9 +18,11 @@ export function AccueilPage({ methode, carnet }: { methode: Methode | null; carn
   return (
     <Layout title="Accueil">
       {brouillon ? (
-        <a className="card card-accent" href="#/entrainement">
-          <h2>Entraînement en cours</h2>
-          <p className="muted">Commencé le {formatDate(brouillon.entrainement.date)} — toucher pour reprendre.</p>
+        <a className="card card-accent" href={brouillon.personnalise ? '#/personnalise' : '#/entrainement'}>
+          <h2>{brouillon.personnalise ? 'Séance personnalisée en cours' : 'Entraînement en cours'}</h2>
+          <p className="muted">
+            {brouillon.personnalise ? `Commencée le ${formatDate(brouillon.personnalise.date)}` : `Commencé le ${formatDate(brouillon.entrainement.date)}`} — toucher pour reprendre.
+          </p>
         </a>
       ) : null}
 
@@ -37,6 +39,14 @@ export function AccueilPage({ methode, carnet }: { methode: Methode | null; carn
         </section>
       ) : (
         <Prochain methode={methode} carnet={carnet} enCours={!!brouillon} />
+      )}
+
+      {brouillon ? null : (
+        <section>
+          <a className="button button-block" href="#/personnalise">
+            Séance personnalisée
+          </a>
+        </section>
       )}
 
       {niveau ? (

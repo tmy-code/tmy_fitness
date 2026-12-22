@@ -3,12 +3,14 @@ import { get, set } from 'idb-keyval';
 import type { Operation } from '../shared/operations.ts';
 import { request, VersionError } from './api.ts';
 import { loadBrouillon, persistBrouillon, type Brouillon } from './brouillon.ts';
+import { alerterFinRepos } from './alerte-repos.ts';
 import { garderImages } from './image-cache.ts';
 import { isAndroidApp } from './native.ts';
 import { serverAddress, setServerAddress } from './server.ts';
 import { createSyncEngine, type Snapshot, type SyncState } from './sync-engine.ts';
 
 export type { Brouillon, Snapshot };
+export type { BrouillonLafay, BrouillonPersonnalise } from './brouillon.ts';
 
 export interface StoreState extends SyncState {
   brouillon: Brouillon | null;
@@ -84,8 +86,12 @@ export async function connecterServeur(address: string): Promise<void> {
 }
 
 export async function saveBrouillon(brouillon: Brouillon | null): Promise<void> {
+  const avant = local.brouillon?.repos?.fin;
   local = { ...local, brouillon };
   refresh();
+  // The one place every start, +30 s, skip, abandon and finish of a rest goes through (ADR 0006).
+  const fin = brouillon?.repos?.fin;
+  if (fin !== avant) alerterFinRepos(fin ?? null);
   await persistBrouillon(brouillon);
 }
 
@@ -93,6 +99,8 @@ export async function initStore(): Promise<void> {
   const [, brouillon] = await Promise.all([engine.hydrate(), loadBrouillon()]);
   local = { ...local, brouillon, loaded: true };
   refresh();
+  // Android drops alarms after a forced stop.
+  if (brouillon?.repos && brouillon.repos.fin > Date.now()) alerterFinRepos(brouillon.repos.fin);
   void engine.sync();
 
   // The engine has no timers or listeners: these triggers decide when to try sending.

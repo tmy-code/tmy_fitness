@@ -1,3 +1,4 @@
+import type { SeriePersonnalisee } from '../shared/carnet.ts';
 import { enSecondes, type Cible } from '../shared/methode.ts';
 
 /** Today's date on the phone, as YYYY-MM-DD in local time. */
@@ -40,4 +41,28 @@ export function formatValeur(cible: Cible, value: number | null): string {
 
 export function pluriel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
+}
+
+const poidsFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+/** 22.5 → "22,5 kg". */
+export function formatPoids(kg: number): string {
+  return `${poidsFormat.format(kg)} kg`;
+}
+
+function formatSerie(s: SeriePersonnalisee): string {
+  if (s.type === 'duree') return formatDuree(s.secondes);
+  return s.type === 'poids' ? `${s.reps} à ${formatPoids(s.poids)}` : `${s.reps} rép.`;
+}
+
+/** "3 × 10 à 20 kg, 2 × 1 min 30": consecutive equal Séries are grouped. */
+export function resumeSeries(series: SeriePersonnalisee[]): string {
+  const groupes: { texte: string; n: number }[] = [];
+  for (const s of series) {
+    const texte = formatSerie(s);
+    const dernier = groupes.at(-1);
+    if (dernier?.texte === texte) dernier.n++;
+    else groupes.push({ texte, n: 1 });
+  }
+  return groupes.map((g) => `${g.n} × ${g.texte}`).join(', ');
 }

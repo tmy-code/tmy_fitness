@@ -2,6 +2,7 @@ import type { ZodType } from 'zod';
 import {
   ajustement,
   entrainement,
+  entrainementPersonnalise,
   etapeParcours,
   exerciceActuel,
   noteExercice,
@@ -10,6 +11,7 @@ import {
   type Ajustement,
   type Carnet,
   type Entrainement,
+  type EntrainementPersonnalise,
   type EtapeParcours,
   type ExerciceActuel,
   type NoteExercice,
@@ -25,6 +27,8 @@ import {
 export type Operation =
   | { kind: 'entrainement'; data: Entrainement }
   | { kind: 'supprimer-entrainement'; id: string }
+  | { kind: 'personnalise'; data: EntrainementPersonnalise }
+  | { kind: 'supprimer-personnalise'; id: string }
   | { kind: 'parcours'; data: EtapeParcours }
   | { kind: 'supprimer-parcours'; id: string }
   | { kind: 'reprise'; data: Reprise }
@@ -49,11 +53,12 @@ export interface RecordKind<T> {
   /** The record's identity: what the path names and what a replayed change lands on. */
   key: (data: T) => string;
   /** The kind of Operation that removes one, if records can be removed. */
-  removal?: 'supprimer-entrainement' | 'supprimer-parcours' | 'supprimer-ajustement';
+  removal?: 'supprimer-entrainement' | 'supprimer-personnalise' | 'supprimer-parcours' | 'supprimer-ajustement';
 }
 
 export const RECORDS = {
   entrainement: { segment: 'entrainements', collection: 'entrainements', schema: entrainement, key: (d) => d.id, removal: 'supprimer-entrainement' } as RecordKind<Entrainement>,
+  personnalise: { segment: 'personnalises', collection: 'personnalises', schema: entrainementPersonnalise, key: (d) => d.id, removal: 'supprimer-personnalise' } as RecordKind<EntrainementPersonnalise>,
   parcours: { segment: 'parcours', collection: 'parcours', schema: etapeParcours, key: (d) => d.id, removal: 'supprimer-parcours' } as RecordKind<EtapeParcours>,
   reprise: { segment: 'reprises', collection: 'reprises', schema: reprise, key: (d) => d.id } as RecordKind<Reprise>,
   'exercice-actuel': { segment: 'exercices-actuels', collection: 'exercicesActuels', schema: exerciceActuel, key: (d) => d.consigne } as RecordKind<ExerciceActuel>,
@@ -72,6 +77,8 @@ function removalOf(op: Removal): { name: RecordName; key: string } {
   switch (op.kind) {
     case 'supprimer-entrainement':
       return { name: 'entrainement', key: op.id };
+    case 'supprimer-personnalise':
+      return { name: 'personnalise', key: op.id };
     case 'supprimer-parcours':
       return { name: 'parcours', key: op.id };
     case 'supprimer-ajustement':

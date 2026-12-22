@@ -62,6 +62,10 @@ export const MIGRATIONS: string[] = [
   -- NULL means "use the file's value"; an empty description hides the file's one. Not a foreign key: the file may lose a code and get it back.
   CREATE TABLE exercices_perso (code TEXT PRIMARY KEY, nom TEXT, description TEXT, updated_at TEXT NOT NULL);
   `,
+  `
+  -- Custom workouts, kept apart from the Méthode's Entraînements (ADR 0005), stored as sent by the phone.
+  CREATE TABLE personnalises (id TEXT PRIMARY KEY, date TEXT NOT NULL, json TEXT NOT NULL, updated_at TEXT NOT NULL);
+  `,
 ];
 
 function schemaVersion(db: DatabaseSync): number {

@@ -64,4 +64,7 @@
     <!-- Android 12+: updates the app installed itself go in without Android's confirmation window. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- End-of-rest alert (ADR 0006): an exact alarm, granted at install on Android 13+. Without it, Android 14+ would
+         open a system settings page at each rest. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>
