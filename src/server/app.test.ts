@@ -245,6 +245,50 @@ describe('carnet', () => {
   });
 });
 
+describe('custom workouts', () => {
+  const perso = {
+    id: 'test-perso-0001',
+    date: '2026-11-01',
+    nom: 'Machines',
+    exercices: [
+      {
+        nom: 'Presse inventée',
+        note: 'siège 3',
+        repos: 90,
+        series: [
+          { type: 'reps', reps: 12 },
+          { type: 'poids', reps: 8, poids: 22.5 },
+          { type: 'duree', secondes: 60 },
+        ],
+      },
+    ],
+  };
+  const put = (body: unknown) => call('PUT', '/api/personnalises/test-perso-0001', body);
+
+  it('stores the mixed types as sent', async () => {
+    expect((await put(perso)).status).toBe(204);
+    expect((await call('GET', '/api/snapshot')).body.carnet.personnalises).toEqual([perso]);
+  });
+
+  it('refuses 0 répétitions and an unknown type', async () => {
+    const avec = (serie: unknown) => ({ ...perso, exercices: [{ ...perso.exercices[0], series: [serie] }] });
+    expect((await put(avec({ type: 'reps', reps: 0 }))).status).toBe(422);
+    expect((await put(avec({ type: 'distance', reps: 5 }))).status).toBe(422);
+  });
+
+  it('adds them to the CSV, sorted by date with the other workouts', async () => {
+    await call('PUT', '/api/entrainements/test-seance-0001', seance('test-seance-0001'));
+    await put(perso);
+    const lines = (await (await app.request('/api/export.csv')).text()).trim().split('\r\n');
+    expect(lines.slice(1, 4)).toEqual([
+      '2026-11-01;personnalise;;Machines;;;;Presse inventée;1;;12;;;siège 3;;',
+      '2026-11-01;personnalise;;Machines;;;;Presse inventée;2;;8;;;;22,5;',
+      '2026-11-01;personnalise;;Machines;;;;Presse inventée;3;;;;;;;60',
+    ]);
+    expect(lines).toHaveLength(6);
+  });
+});
+
 describe('images', () => {
   // A few made-up bytes: the server stores the picture as sent and never decodes it.
   const fakeJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
@@ -283,9 +327,9 @@ describe('export', () => {
     const res = await app.request('/api/export.csv');
     const lines = (await res.text()).replace(/^﻿/, '').trim().split('\r\n');
     expect(lines).toEqual([
-      'date;type;niveau;seance_ou_programme;bloc;consigne;exercice;nom_exercice;serie;objectif;resultat;repetitions_forcees;lest_kg;note',
-      '2026-11-02;entrainement;Niveau démo 1;Premier programme;Bloc Haut;demo-1-p1-a1;A1;Pompes démo, mains surélevées;1;3;4;1;;"coudes; serrés"',
-      '2026-11-02;entrainement;Niveau démo 1;Premier programme;Bloc Haut;demo-1-p1-a1;A1;Pompes démo, mains surélevées;2;3;3;;;',
+      'date;type;niveau;seance_ou_programme;bloc;consigne;exercice;nom_exercice;serie;objectif;resultat;repetitions_forcees;lest_kg;note;poids_kg;duree_s',
+      '2026-11-02;entrainement;Niveau démo 1;Premier programme;Bloc Haut;demo-1-p1-a1;A1;Pompes démo, mains surélevées;1;3;4;1;;"coudes; serrés";;',
+      '2026-11-02;entrainement;Niveau démo 1;Premier programme;Bloc Haut;demo-1-p1-a1;A1;Pompes démo, mains surélevées;2;3;3;;;;;',
     ]);
   });
 });

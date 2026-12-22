@@ -6,6 +6,7 @@ import { ConsignePage } from './pages/Consigne.tsx';
 import { EntrainementPage } from './pages/Entrainement.tsx';
 import { BouclePage, NiveauxPage } from './pages/Niveaux.tsx';
 import { ProgresPage } from './pages/Progres.tsx';
+import { PersonnaliseDetail, PersonnalisePage } from './pages/Personnalise.tsx';
 import { PremierLancement } from './pages/Serveur.tsx';
 import { AjusterPage, ReglagesPage } from './pages/Reglages.tsx';
 import { RoutineRun, SouplessePage } from './pages/Souplesse.tsx';
@@ -99,6 +100,8 @@ export function App() {
   const [section, id] = route;
 
   if (section === 'reglages' && id === 'mise-a-jour') return <UpdateScreen />;
+  // Needs no Méthode.
+  if (section === 'personnalise') return <PersonnalisePage carnet={carnet} />;
   if (section === undefined || !methode) return <AccueilPage methode={methode} carnet={carnet} />;
   if (section === 'entrainement') return <EntrainementPage methode={methode} carnet={carnet} />;
   if (section === 'tests') return id ? <TestRun methode={methode} carnet={carnet} testId={id} /> : <TestsPage methode={methode} carnet={carnet} />;
@@ -106,7 +109,11 @@ export function App() {
   if (section === 'boucle' && id) return <BouclePage methode={methode} carnet={carnet} niveauId={id} />;
   if (section === 'consigne' && id) return <ConsignePage methode={methode} carnet={carnet} consigneId={id} />;
   if (section === 'progres') return <ProgresPage methode={methode} carnet={carnet} />;
-  if (section === 'carnet') return id ? <CarnetDetail key={id} methode={methode} carnet={carnet} id={id} /> : <CarnetPage methode={methode} carnet={carnet} />;
+  if (section === 'carnet') {
+    if (!id) return <CarnetPage methode={methode} carnet={carnet} />;
+    if (carnet.personnalises.some((e) => e.id === id)) return <PersonnaliseDetail key={id} carnet={carnet} id={id} />;
+    return <CarnetDetail key={id} methode={methode} carnet={carnet} id={id} />;
+  }
   if (section === 'souplesse') return id ? <RoutineRun methode={methode} routineId={id} /> : <SouplessePage methode={methode} carnet={carnet} />;
   if (section === 'reglages') return <ReglagesPage methode={methode} carnet={carnet} />;
   if (section === 'ajuster' && id) return <AjusterPage key={id} methode={methode} carnet={carnet} consigneId={id} />;

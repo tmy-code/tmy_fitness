@@ -61,12 +61,22 @@ _Avoid_: Étirements, stretching session
 One workout actually performed on a given day, following all of one Séance or Programme of the current Niveau, or only some of its Blocs when using a Split; it is what the Carnet records.
 _Avoid_: Séance (in the sense of "ma séance d'hier"), workout, session
 
+**Séance personnalisée**:
+A workout the trainee makes up, with free weights or machines, outside the Méthode: any exercises, each with its own Séries. It is in the Carnet and Progrès but never changes the Objectifs, the Séances or the Fréquence line. A deliberate exception to Séance being reserved for the book's prescribed workouts: these are the owner's words. In code: `personnalise`.
+
+**Exercice personnalisé**:
+An exercise named freely by the trainee in a Séance personnalisée; it has no code. The same name, ignoring case and accents, is the same exercise.
+
+**Poids**:
+The weight lifted in one Série of an Exercice personnalisé, in kg.
+_Avoid_: Lest (added to a bodyweight Exercice), charge
+
 **Brouillon**:
-An Entraînement started but not yet finished, kept on the phone only; it joins the Carnet (and is sent to the server) as a whole when the trainee finishes it, and can be abandoned.
+An Entraînement or a Séance personnalisée started but not yet finished, kept on the phone only (one at a time); it joins the Carnet (and is sent to the server) as a whole when the trainee finishes it, and can be abandoned.
 _Avoid_: draft, entraînement en cours (as a name)
 
 **Série**:
-One uninterrupted run of an exercise, ended by reaching the target or the Échec.
+One uninterrupted run of an exercise, ended by reaching the target or the Échec. In a Séance personnalisée it has a type: répétitions, répétitions + poids, or durée.
 _Avoid_: Set
 
 **Consigne**:
@@ -83,7 +93,7 @@ Extra répétitions squeezed out past the Échec (with help or a simpler Exercic
 The point where not one more correct repetition is possible; "max" means going to the Échec.
 
 **Temps de repos**:
-The prescribed rest between Séries, between exercises, or between Blocs.
+The prescribed rest between Séries, between exercises, or between Blocs; also the one chosen for each Exercice personnalisé.
 
 **Fréquence**:
 How often the trainee trains; each Niveau recommends one, and the trainee may adjust it.

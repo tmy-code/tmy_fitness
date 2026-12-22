@@ -4,9 +4,11 @@ import { consigneEffective } from '../../shared/consigne.ts';
 import { enSecondes, type Bloc, type Cible, type Methode, type Niveau, type Partie } from '../../shared/methode.ts';
 import { objectifsDuJour } from '../../shared/objectif.ts';
 import { terminerEntrainement } from '../../shared/parcours.ts';
+import { finRepos } from '../../shared/repos.ts';
 import { blocsFaitsDepuisDebut, blocsProposes, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { etapeDe } from '../../shared/progression.ts';
 import { nouvelEntrainement, objectifsAvecReglages, reposApres, serieCourante, suggestionsFin } from '../../shared/seance.ts';
+import { useEtatAlerte } from '../alerte-repos.ts';
 import { newId } from '../api.ts';
 import { Layout, Stepper } from '../components.tsx';
 import { confirmAction } from '../feedback.ts';
@@ -14,8 +16,9 @@ import { preparerSon, signalFinRepos, useEcranAllume } from '../device.ts';
 import { formatChrono, formatDuree, formatValeur, todayIso } from '../format.ts';
 import { DescriptionExercice, PhotoExercice } from '../images.tsx';
 import { indexConsignes, nomExercice, pageExercice } from '../lookup.ts';
+import { isAndroidApp } from '../native.ts';
 import { navigate } from '../router.ts';
-import { enqueue, saveBrouillon, useStore, type Brouillon } from '../store.ts';
+import { enqueue, saveBrouillon, useStore, type Brouillon, type BrouillonLafay } from '../store.ts';
 
 export function EntrainementPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
   const { brouillon } = useStore();
@@ -28,6 +31,11 @@ export function EntrainementPage({ methode, carnet }: { methode: Methode; carnet
       return null;
     }
     return <Preparation methode={methode} carnet={carnet} niveau={niveau} partie={prochainePartie(niveau, carnet)} />;
+  }
+
+  if (brouillon.personnalise) {
+    navigate('/personnalise', { replace: true });
+    return null;
   }
 
   const lieu = indexConsignes(methode);
@@ -115,7 +123,7 @@ function Preparation({ methode, carnet, niveau, partie }: { methode: Methode; ca
   );
 }
 
-function update(brouillon: Brouillon, change: (e: EntrainementData) => void, repos: Brouillon['repos'] = brouillon.repos) {
+function update(brouillon: BrouillonLafay, change: (e: EntrainementData) => void, repos: Brouillon['repos'] = brouillon.repos) {
   const entrainement = structuredClone(brouillon.entrainement);
   change(entrainement);
   void saveBrouillon({ entrainement, repos });
@@ -131,7 +139,7 @@ function EnCours({
 }: {
   methode: Methode;
   carnet: Carnet;
-  brouillon: Brouillon;
+  brouillon: BrouillonLafay;
   partie: Partie;
   position: { exercice: number; serie: number };
   lieu: ReturnType<typeof indexConsignes>;
@@ -363,7 +371,7 @@ export function Chrono({ secondes, onFin }: { secondes?: number; onFin: (s: numb
       <output>{formatChrono(secondes !== undefined ? secondes - ecoule : ecoule)}</output>
       <button
         type="button"
-        className="button button-small"
+        className="button button-block button-big"
         onClick={() => {
           onFin(Math.floor(ecoule));
           setDebut(null);
@@ -422,19 +430,21 @@ function NoteExercice({ fait, onChange }: { fait: ExerciceFait; onChange: (text:
 }
 
 /** The rest countdown. Its end is a wall-clock time, so it keeps running if the app is closed and reopened. */
-function Repos({ repos, brouillon }: { repos: NonNullable<Brouillon['repos']>; brouillon: Brouillon }) {
+export function Repos({ repos, brouillon }: { repos: NonNullable<Brouillon['repos']>; brouillon: Brouillon }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, []);
   const reste = (repos.fin - now) / 1000;
+  const alerte = useEtatAlerte();
+  // Without an alarm, the screen itself must ring, even late.
+  const etat = finRepos(repos.fin - now, { android: isAndroidApp && alerte === 'ok', visible: document.visibilityState === 'visible' });
   useEffect(() => {
-    if (reste <= 0) {
-      signalFinRepos();
-      void saveBrouillon({ ...brouillon, repos: null });
-    }
-  }, [reste <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (etat === 'en-cours') return;
+    if (etat === 'sonner') signalFinRepos();
+    void saveBrouillon({ ...brouillon, repos: null });
+  }, [etat]); // eslint-disable-line react-hooks/exhaustive-deps
   const stop = () => void saveBrouillon({ ...brouillon, repos: null });
   return (
     <div className="repos" role="timer">
@@ -448,11 +458,17 @@ function Repos({ repos, brouillon }: { repos: NonNullable<Brouillon['repos']>; b
           Passer le repos
         </button>
       </div>
+      {alerte === 'echec' ? <p className="banner banner-warn">L’alerte n’a pas pu être programmée : gardez cet écran ouvert.</p> : null}
+      {alerte === 'refusee' ? (
+        <p className="banner banner-warn">
+          Notifications refusées : le minuteur ne sonnera que si cet écran reste ouvert. Pour l’autoriser : Paramètres du téléphone › Applications › _fitness › Notifications.
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function Resume({ methode, carnet, brouillon, niveau, partie }: { methode: Methode; carnet: Carnet; brouillon: Brouillon; niveau: Niveau; partie: Partie }) {
+function Resume({ methode, carnet, brouillon, niveau, partie }: { methode: Methode; carnet: Carnet; brouillon: BrouillonLafay; niveau: Niveau; partie: Partie }) {
   const e = brouillon.entrainement;
   const suggestions = suggestionsFin(niveau, partie, e, carnet);
   const [acceptees, setAcceptees] = useState<number[]>([]);
@@ -506,13 +522,16 @@ function Resume({ methode, carnet, brouillon, niveau, partie }: { methode: Metho
   );
 }
 
-function AbandonButton() {
+export function AbandonButton({ personnalise = false }: { personnalise?: boolean }) {
+  const [message, confirm] = personnalise
+    ? ['Abandonner cette séance ? Les séries saisies seront perdues.', 'Abandonner la séance']
+    : ['Abandonner cet entraînement ? Les séries saisies seront perdues.', 'Abandonner l’entraînement'];
   return (
     <button
       type="button"
       className="button button-danger"
       onClick={async () => {
-        if (!(await confirmAction('Abandonner cet entraînement ? Les séries saisies seront perdues.', { confirm: 'Abandonner l’entraînement', cancel: 'Continuer' }))) return;
+        if (!(await confirmAction(message, { confirm, cancel: 'Continuer' }))) return;
         void saveBrouillon(null);
         navigate('/', { replace: true });
       }}

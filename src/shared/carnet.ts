@@ -93,9 +93,39 @@ export const reglages = z.object({
 });
 export type Reglages = z.infer<typeof reglages>;
 
+const reps = z.number().int().min(1).max(10_000);
+
+/** One Série of an Exercice personnalisé: its type says what is measured. Poids in kg. */
+export const seriePersonnalisee = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('reps'), reps }),
+  z.object({ type: z.literal('poids'), reps, poids: z.number().positive().max(1000) }),
+  z.object({ type: z.literal('duree'), secondes: z.number().int().min(1).max(86_400) }),
+]);
+export type SeriePersonnalisee = z.infer<typeof seriePersonnalisee>;
+export type TypeSerie = SeriePersonnalisee['type'];
+
+export const exercicePersonnalise = z.object({
+  nom: z.string().trim().min(1).max(80),
+  note: z.string().trim().max(500).optional(),
+  /** Seconds of rest, proposed again next time. */
+  repos: z.number().int().min(15).max(1800),
+  series: z.array(seriePersonnalisee).min(1).max(50),
+});
+export type ExercicePersonnalise = z.infer<typeof exercicePersonnalise>;
+
+/** A workout the trainee makes up, outside the Méthode. It exists only once finished (ADR 0005). */
+export const entrainementPersonnalise = z.object({
+  id: clientId,
+  date: isoDate,
+  nom: z.string().trim().min(1).max(80).optional(),
+  exercices: z.array(exercicePersonnalise).min(1).max(100),
+});
+export type EntrainementPersonnalise = z.infer<typeof entrainementPersonnalise>;
+
 /** The trainee's whole état and Carnet, as sent to the phone. */
 export interface Carnet {
   entrainements: Entrainement[];
+  personnalises: EntrainementPersonnalise[];
   parcours: EtapeParcours[];
   reprises: Reprise[];
   exercicesActuels: ExerciceActuel[];
@@ -107,6 +137,7 @@ export interface Carnet {
 
 export const emptyCarnet = (): Carnet => ({
   entrainements: [],
+  personnalises: [],
   parcours: [],
   reprises: [],
   exercicesActuels: [],

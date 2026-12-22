@@ -1,12 +1,20 @@
 import { get, set } from 'idb-keyval';
-import type { Entrainement } from '../shared/carnet.ts';
+import type { Entrainement, EntrainementPersonnalise } from '../shared/carnet.ts';
 
-/** The Entraînement in progress: kept on the phone only, and sent as a whole when finished. */
-export interface Brouillon {
-  entrainement: Entrainement;
+interface Commun {
   /** The running rest timer, as a wall-clock end so it survives the app being closed and reopened. */
   repos: { fin: number; total: number } | null;
 }
+export interface BrouillonLafay extends Commun {
+  entrainement: Entrainement;
+  personnalise?: undefined;
+}
+export interface BrouillonPersonnalise extends Commun {
+  personnalise: EntrainementPersonnalise;
+  entrainement?: undefined;
+}
+/** The workout in progress, of either kind: kept on the phone only, and sent as a whole when finished. */
+export type Brouillon = BrouillonLafay | BrouillonPersonnalise;
 
 // IndexedDB can fail (private browsing, storage pressure); the app must still work online.
 export async function loadBrouillon(): Promise<Brouillon | null> {

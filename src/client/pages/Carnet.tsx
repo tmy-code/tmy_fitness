@@ -3,7 +3,7 @@ import type { Carnet, Entrainement } from '../../shared/carnet.ts';
 import type { Methode } from '../../shared/methode.ts';
 import { Layout, NotFound } from '../components.tsx';
 import { confirmAction, showToast } from '../feedback.ts';
-import { formatDate } from '../format.ts';
+import { formatDate, resumeSeries } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
 import { enqueue } from '../store.ts';
@@ -17,18 +17,34 @@ function titre(methode: Methode, e: Entrainement): string {
 }
 
 export function CarnetPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
-  const list = carnet.entrainements.filter((e) => e.termine).toReversed();
+  const list = [
+    ...carnet.entrainements
+      .filter((e) => e.termine)
+      .map((e) => ({
+        id: e.id,
+        date: e.date,
+        titre: titre(methode, e),
+        resume:
+          e.exercices.map((x) => `${x.exercice}${x.lest ? ` (${x.lest > 0 ? '+' : ''}${x.lest.toLocaleString('fr-FR')} kg)` : ''} ${x.series.map((s) => `${s.resultat ?? '—'}${s.forcees ? `+${s.forcees}` : ''}`).join('/')}`).join(' · ') +
+          (e.blocs ? ' · Split' : ''),
+      })),
+    ...carnet.personnalises.map((e) => ({
+      id: e.id,
+      date: e.date,
+      titre: e.nom ?? 'Séance personnalisée',
+      resume: e.exercices.map((x) => `${x.nom} ${resumeSeries(x.series)}`).join(' · '),
+    })),
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .reverse();
   return (
     <Layout title="Carnet">
       {list.length === 0 ? <p className="empty muted">Aucun entraînement enregistré.</p> : null}
       {list.map((e) => (
         <a className="card" key={e.id} href={`#/carnet/${e.id}`}>
           <p className="eyebrow">{formatDate(e.date)}</p>
-          <h2>{titre(methode, e)}</h2>
-          <p className="muted small">
-            {e.exercices.map((x) => `${x.exercice}${x.lest ? ` (${x.lest > 0 ? '+' : ''}${x.lest.toLocaleString('fr-FR')} kg)` : ''} ${x.series.map((s) => `${s.resultat ?? '—'}${s.forcees ? `+${s.forcees}` : ''}`).join('/')}`).join(' · ')}
-            {e.blocs ? ' · Split' : ''}
-          </p>
+          <h2>{e.titre}</h2>
+          <p className="muted small">{e.resume}</p>
         </a>
       ))}
     </Layout>

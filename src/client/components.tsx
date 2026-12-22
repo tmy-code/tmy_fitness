@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Operation } from '../shared/operations.ts';
 import { dismissToast, useFeedback } from './feedback.ts';
 import { Icon, type IconName } from './icons.tsx';
@@ -204,6 +204,10 @@ function decrire(op: Operation): string {
       return `Entraînement du ${op.data.date}`;
     case 'supprimer-entrainement':
       return 'Suppression d’un entraînement';
+    case 'personnalise':
+      return `Séance personnalisée du ${op.data.date}`;
+    case 'supprimer-personnalise':
+      return 'Suppression d’une séance personnalisée';
     case 'parcours':
     case 'supprimer-parcours':
       return 'Changement de niveau';
@@ -283,5 +287,32 @@ export function Stepper({ value, onChange, min = 0, step = 1, format }: { value:
         +
       </button>
     </div>
+  );
+}
+
+/** The number typed, with a comma or a dot; 0 when empty or unreadable. */
+function lireNombre(text: string, decimal: boolean): number {
+  const n = Number(text.trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return decimal ? Math.round(n * 100) / 100 : Math.round(n);
+}
+
+/** A typed number; 0 means "not filled in yet" and shows as empty. */
+export function ChampNombre({ value, onChange, label, decimal = false, max }: { value: number; onChange: (n: number) => void; label: string; decimal?: boolean; max: number }) {
+  const [text, setText] = useState('');
+  // Keeps what is being typed ("22,") only while it still reads as the value; otherwise (Chrono, deleted row, over max) shows the value.
+  const shown = lireNombre(text, decimal) === value ? text : value === 0 ? '' : String(value).replace('.', ',');
+  return (
+    <input
+      className="num"
+      type="text"
+      inputMode={decimal ? 'decimal' : 'numeric'}
+      aria-label={label}
+      value={shown}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(Math.min(lireNombre(e.target.value, decimal), max));
+      }}
+    />
   );
 }

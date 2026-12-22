@@ -1039,3 +1039,57 @@ a.card:active,
     transition: none !important;
   }
 }
+
+/* --- Séance personnalisée: a header line and an input line per Série. --- */
+
+.serie-perso {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.serie-perso-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.serie-perso-ligne .field-label {
+  margin: 0;
+}
+
+.serie-perso-ligne select {
+  flex: 1;
+  min-width: 0;
+}
+
+.serie-perso-retirer {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+}
+
+.serie-perso-repos {
+  margin-top: 8px;
+}
+
+/* The save button of a long form stays in view. */
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -16px 16px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: var(--base);
+  border-top: 1px solid var(--border);
+}
+
+.sticky-actions p {
+  margin: 0 0 8px;
+}
+
+.serie-perso-repos [aria-pressed='true'] {
+  border-color: var(--text);
+  color: var(--text);
+}

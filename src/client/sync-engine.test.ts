@@ -49,6 +49,16 @@ describe('sync engine', () => {
     expect(engine.getState().view?.carnet.notes).toEqual([{ exercice: 'A1', note: 'x' }]);
   });
 
+  it('adds a queued custom workout to a copy cached before they existed', async () => {
+    const storage = memoryStorage();
+    storage.data.set('snapshot', snapshot);
+    const data = { id: 'perso-0001', date: '2000-01-01', exercices: [{ nom: 'Presse', repos: 90, series: [{ type: 'reps' as const, reps: 5 }] }] };
+    storage.data.set('outbox', [{ kind: 'personnalise', data }]);
+    const engine = createSyncEngine({ storage, request: server().request });
+    await engine.hydrate();
+    expect(engine.getState().view?.carnet.personnalises).toEqual([data]);
+  });
+
   it('sends in order and only the latest change to the same record', async () => {
     const s = server();
     const engine = createSyncEngine({ storage: memoryStorage(), request: s.request });
