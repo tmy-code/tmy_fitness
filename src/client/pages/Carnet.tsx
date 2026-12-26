@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Carnet, Entrainement } from '../../shared/carnet.ts';
 import type { Methode } from '../../shared/methode.ts';
 import { Layout, NotFound } from '../components.tsx';
-import { confirmAction, showToast } from '../feedback.ts';
+import { confirmAction, showToast, useLeaveGuard } from '../feedback.ts';
 import { formatDate, resumeSeries } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
@@ -55,8 +55,9 @@ export function CarnetPage({ methode, carnet }: { methode: Methode; carnet: Carn
 export function CarnetDetail({ methode, carnet, id }: { methode: Methode; carnet: Carnet; id: string }) {
   const original = carnet.entrainements.find((e) => e.id === id);
   const [draft, setDraft] = useState(original);
-  if (!original || !draft) return <NotFound what="Entraînement" />;
   const changed = JSON.stringify(draft) !== JSON.stringify(original);
+  useLeaveGuard(changed);
+  if (!original || !draft) return <NotFound what="Entraînement" />;
 
   function set(i: number, j: number, field: 'resultat' | 'forcees', value: string) {
     const next = structuredClone(draft!);

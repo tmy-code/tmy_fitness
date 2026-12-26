@@ -639,6 +639,12 @@ textarea:disabled {
   text-align: center;
 }
 
+/* The Chrono's button sits right above the stepper: keep them apart. */
+.saisie .chrono + .stepper,
+.saisie .button + .stepper {
+  margin-top: 12px;
+}
+
 .saisie .link {
   display: block;
   margin: 4px auto 0;
@@ -709,6 +715,16 @@ textarea:disabled {
 
 .repos output {
   font-size: 5.5rem;
+}
+
+.repos-suite p,
+.repos-suite h2 {
+  margin: 4px 0;
+}
+
+/* Clear of the harmless buttons above. */
+.fin-seance {
+  margin-top: 24px;
 }
 
 .resume {

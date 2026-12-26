@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { nouvelEntrainement, reposApres, serieCourante, suggestionsFin } from './seance.ts';
+import { blocsProposes } from './prochain.ts';
+import { nouvelEntrainement, passerExercice, reposApres, serieCourante, suggestionsFin, terminerMaintenant } from './seance.ts';
 import { carnetDemo, demoMethode, entrainementDemo, fait, niveauDemo } from './test-helpers.ts';
 
 const m = demoMethode();
@@ -49,6 +50,36 @@ describe('during the Entraînement', () => {
     expect(reposApres(p1, e, 0, 0, carnetDemo())).toBe(90);
     expect(reposApres(p1, e, 0, 2, carnetDemo())).toBe(180);
     expect(reposApres(p1, e, 2, 1, carnetDemo())).toBe(0);
+  });
+});
+
+describe('terminerMaintenant', () => {
+  const commence = () => {
+    const e = nouvelEntrainement(n1, p1, carnetDemo(), 'test-seance-0001', '2026-11-04');
+    e.exercices[0]!.series[0]!.resultat = 3;
+    return e;
+  };
+
+  it('keeps the Séries done and proposes the Blocs not started again next time', () => {
+    const e = commence();
+    terminerMaintenant(e, p1);
+    expect(e.exercices.map((x) => [x.ref, x.series.length])).toEqual([['demo-1-p1-a1', 1]]);
+    expect(e.blocs).toEqual(['demo-1-p1-haut']);
+    expect(blocsProposes(p1, [{ ...e, termine: true }])).toEqual(['demo-1-p1-dos', 'demo-1-p1-jambes']);
+  });
+
+  it('does not propose again a Bloc skipped on purpose', () => {
+    const e = commence();
+    passerExercice(e, 1);
+    terminerMaintenant(e, p1);
+    expect(e.blocs).toEqual(['demo-1-p1-haut', 'demo-1-p1-dos']);
+  });
+
+  it('stays a whole workout when every Bloc was started', () => {
+    const e = commence();
+    e.exercices.forEach((x) => (x.series[0]!.resultat = 3));
+    terminerMaintenant(e, p1);
+    expect(e.blocs).toBeUndefined();
   });
 });
 

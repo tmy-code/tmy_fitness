@@ -39,6 +39,12 @@ export function formatValeur(cible: Cible, value: number | null): string {
   return enSecondes(cible) ? formatDuree(value) : String(value);
 }
 
+/** What to aim for on a Série: "9 rép.", "1 min", or "max (à battre : 63)". */
+export function formatObjectif(cible: Cible, objectif: number | null, aBattre: number | null): string {
+  if (cible.type === 'max') return aBattre === null ? 'max' : `max (à battre : ${formatValeur(cible, aBattre)})`;
+  return cible.type === 'reps' && objectif !== null ? `${objectif} rép.` : formatValeur(cible, objectif);
+}
+
 export function pluriel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }

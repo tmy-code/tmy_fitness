@@ -5,6 +5,7 @@ import { libelleFrequence, niveauActuel } from '../../shared/prochain.ts';
 import { semainesDepuis } from '../../shared/stagnation.ts';
 import { formatDate, pluriel, todayIso } from '../format.ts';
 import { Layout, NotFound } from '../components.tsx';
+import { useLeaveGuard } from '../feedback.ts';
 import { EditerExercice, GererImage, ImporterImages, PhotoExercice } from '../images.tsx';
 import { indexConsignes, nomExercice } from '../lookup.ts';
 import { goBack } from '../router.ts';
@@ -142,6 +143,9 @@ export function AjusterPage({ methode, carnet, consigneId }: { methode: Methode;
   const [rythme, setRythme] = useState(existing?.rythme ?? base?.rythme ?? '');
   const [increment, setIncrement] = useState(existing?.increment ?? base?.increment ?? 1);
   const [note, setNote] = useState(existing?.note ?? base?.note ?? '');
+  const saisie = JSON.stringify([series, rythme, increment, note]);
+  const [initiale] = useState(saisie);
+  useLeaveGuard(saisie !== initiale);
   if (!lieu || !base) return <NotFound what="Consigne" />;
 
   const setSerie = (i: number, patch: Partial<SerieConsigne>) => setSeries(series.map((s, j) => (j === i ? { ...s, ...patch } : s)));

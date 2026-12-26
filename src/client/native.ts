@@ -3,6 +3,7 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { cancelConfirm, leaveAllowed } from './feedback.ts';
 
 // What only the Android app does (ADR 0003). In the browser every function here falls back to the web behaviour.
 
@@ -14,8 +15,13 @@ export function initAndroidApp(): void {
   void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
   void StatusBar.setBackgroundColor({ color: '#000000' }).catch(() => undefined);
   void App.addListener('backButton', () => {
-    if (location.hash === '' || location.hash === '#/' || location.hash === '#') void App.exitApp();
-    else history.back();
+    // An open question is closed first, instead of navigating behind it.
+    if (cancelConfirm()) return;
+    void leaveAllowed().then((ok) => {
+      if (!ok) return;
+      if (location.hash === '' || location.hash === '#/' || location.hash === '#') void App.exitApp();
+      else history.back();
+    });
   });
 }
 

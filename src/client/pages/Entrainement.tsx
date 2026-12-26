@@ -1,19 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Carnet, Entrainement as EntrainementData, ExerciceFait } from '../../shared/carnet.ts';
 import { consigneEffective } from '../../shared/consigne.ts';
-import { enSecondes, type Bloc, type Cible, type Methode, type Niveau, type Partie } from '../../shared/methode.ts';
+import { enSecondes, type Bloc, type Cible, type Consigne, type Methode, type Niveau, type Partie } from '../../shared/methode.ts';
 import { objectifsDuJour } from '../../shared/objectif.ts';
 import { terminerEntrainement } from '../../shared/parcours.ts';
 import { finRepos } from '../../shared/repos.ts';
 import { blocsFaitsDepuisDebut, blocsProposes, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { etapeDe } from '../../shared/progression.ts';
-import { nouvelEntrainement, objectifsAvecReglages, reposApres, serieCourante, suggestionsFin } from '../../shared/seance.ts';
+import { nouvelEntrainement, objectifsAvecReglages, passerExercice, reposApres, serieCourante, suggestionsFin, terminerMaintenant } from '../../shared/seance.ts';
 import { useEtatAlerte } from '../alerte-repos.ts';
 import { newId } from '../api.ts';
 import { Layout, Stepper } from '../components.tsx';
 import { confirmAction } from '../feedback.ts';
 import { preparerSon, signalFinRepos, useEcranAllume } from '../device.ts';
-import { formatChrono, formatDuree, formatValeur, todayIso } from '../format.ts';
+import { formatChrono, formatDuree, formatObjectif, formatValeur, todayIso } from '../format.ts';
 import { DescriptionExercice, PhotoExercice } from '../images.tsx';
 import { indexConsignes, nomExercice, pageExercice } from '../lookup.ts';
 import { isAndroidApp } from '../native.ts';
@@ -52,7 +52,11 @@ export function EntrainementPage({ methode, carnet }: { methode: Methode; carnet
   const position = serieCourante(brouillon.entrainement);
   return (
     <Layout title={`${niveau.nom} · ${partie.nom}`} back="/" entry>
-      {brouillon.repos ? <Repos repos={brouillon.repos} brouillon={brouillon} /> : null}
+      {brouillon.repos ? (
+        <Repos repos={brouillon.repos} brouillon={brouillon}>
+          {position ? <Suite methode={methode} carnet={carnet} brouillon={brouillon} position={position} lieu={lieu} /> : null}
+        </Repos>
+      ) : null}
       {position ? (
         <EnCours methode={methode} carnet={carnet} brouillon={brouillon} partie={partie} position={position} lieu={lieu} />
       ) : (
@@ -129,6 +133,49 @@ function update(brouillon: BrouillonLafay, change: (e: EntrainementData) => void
   void saveBrouillon({ entrainement, repos });
 }
 
+/** The Série to do now: its Consigne as adjusted, and what to aim for. */
+function serieEnCours(e: EntrainementData, position: { exercice: number; serie: number }, consigneDuLivre: Consigne, carnet: Carnet) {
+  const fait = e.exercices[position.exercice]!;
+  const consigne = consigneEffective(consigneDuLivre, carnet);
+  const { series: objectifs } = objectifsAvecReglages(consigne, fait.exercice, carnet, fait.lest);
+  const cible: Cible = consigne.series[position.serie]?.cible ?? { type: 'max' };
+  const { objectif } = fait.series[position.serie]!;
+  const aBattre = objectifs[position.serie]?.aBattre ?? null;
+  const libelle = `Série ${position.serie + 1}/${fait.series.length} · objectif ${formatObjectif(cible, objectif, aBattre)}`;
+  return { fait, consigne, objectifs, cible, initial: objectif ?? aBattre ?? 0, libelle };
+}
+
+/** On the rest screen: what comes next, and a way back to a mistyped Série. */
+function Suite({
+  methode,
+  carnet,
+  brouillon,
+  position,
+  lieu,
+}: {
+  methode: Methode;
+  carnet: Carnet;
+  brouillon: BrouillonLafay;
+  position: { exercice: number; serie: number };
+  lieu: ReturnType<typeof indexConsignes>;
+}) {
+  const where = lieu.get(brouillon.entrainement.exercices[position.exercice]!.ref);
+  if (!where) return null;
+  const { fait, libelle } = serieEnCours(brouillon.entrainement, position, where.consigne, carnet);
+  return (
+    <>
+      <div className="repos-suite">
+        <p className="eyebrow">Ensuite</p>
+        <h2>{nomExercice(methode, fait.exercice)}</h2>
+        <p>{libelle}</p>
+      </div>
+      <button type="button" className="button" onClick={() => update(brouillon, annulerDerniere, null)}>
+        Corriger la dernière série
+      </button>
+    </>
+  );
+}
+
 function EnCours({
   methode,
   carnet,
@@ -145,14 +192,14 @@ function EnCours({
   lieu: ReturnType<typeof indexConsignes>;
 }) {
   const e = brouillon.entrainement;
-  const fait = e.exercices[position.exercice]!;
-  const where = lieu.get(fait.ref);
+  const { ref } = e.exercices[position.exercice]!;
+  const where = lieu.get(ref);
+  // Another Exercice: its name and picture come first, wherever the previous one was scrolled.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [ref]);
   if (!where) return <p className="banner banner-error">Consigne introuvable dans la Méthode.</p>;
-  const consigne = consigneEffective(where.consigne, carnet);
-  const { series: objectifs } = objectifsAvecReglages(consigne, fait.exercice, carnet, fait.lest);
-  const cible = consigne.series[position.serie]?.cible ?? { type: 'max' as const };
-  const serie = fait.series[position.serie]!;
-  const aBattre = objectifs[position.serie]?.aBattre ?? null;
+  const { fait, consigne, objectifs, cible, initial, libelle } = serieEnCours(e, position, where.consigne, carnet);
   const note = carnet.notes.find((n) => n.exercice === fait.exercice)?.note;
   const page = pageExercice(methode, fait.exercice);
 
@@ -202,7 +249,8 @@ function EnCours({
       <SaisieSerie
         key={`${e.id}-${position.exercice}-${position.serie}`}
         cible={cible}
-        initial={serie.objectif ?? aBattre ?? 0}
+        libelle={libelle}
+        initial={initial}
         onValider={(resultat, forcees) => {
           preparerSon();
           const rest = reposApres(partie, e, position.exercice, position.serie, carnet);
@@ -236,33 +284,41 @@ function EnCours({
       <NoteExercice fait={fait} onChange={(text) => update(brouillon, (x) => (x.exercices[position.exercice]!.note = text || undefined))} />
 
       <div className="row-actions">
-        <button type="button" className="button button-small" disabled={position.serie === 0 && position.exercice === 0 && fait.series[0]!.resultat === null} onClick={() => update(brouillon, annulerDerniere, null)}>
+        <button type="button" className="button" disabled={position.serie === 0 && position.exercice === 0 && fait.series[0]!.resultat === null} onClick={() => update(brouillon, annulerDerniere, null)}>
           ↶ Annuler la dernière série
         </button>
+      </div>
+      {/* Apart from the harmless button above: these cannot be taken back. */}
+      <div className="row-actions fin-seance">
         <button
           type="button"
-          className="button button-small"
-          onClick={() => update(brouillon, (x) => passerExercice(x, position.exercice), null)}
+          className="button"
+          onClick={async () => {
+            const message = `Passer « ${nomExercice(methode, fait.exercice)} » ? Ses séries non faites seront retirées de cet entraînement.`;
+            if (!(await confirmAction(message, { confirm: 'Passer l’exercice', danger: false }))) return;
+            update(brouillon, (x) => passerExercice(x, position.exercice), null);
+          }}
         >
           Passer cet exercice
         </button>
-        <button type="button" className="button button-small" onClick={() => update(brouillon, terminerMaintenant, null)}>
-          Terminer maintenant
-        </button>
+        {e.exercices.some((x) => x.series.some((s) => s.resultat !== null)) ? (
+          <button
+            type="button"
+            className="button"
+            onClick={async () => {
+              const message = 'Terminer l’entraînement maintenant ? Les séries non faites seront retirées. Les Blocs non commencés vous seront reproposés la prochaine fois.';
+              if (!(await confirmAction(message, { confirm: 'Terminer', cancel: 'Continuer', danger: false }))) return;
+              update(brouillon, (x) => terminerMaintenant(x, partie), null);
+            }}
+          >
+            Terminer maintenant
+          </button>
+        ) : (
+          <AbandonButton />
+        )}
       </div>
     </>
   );
-}
-
-/** Removes the Séries not done from one Exercice (and the Exercice itself if none was done). */
-function passerExercice(e: EntrainementData, index: number) {
-  const x = e.exercices[index]!;
-  x.series = x.series.filter((s) => s.resultat !== null);
-  if (x.series.length === 0) e.exercices.splice(index, 1);
-}
-
-function terminerMaintenant(e: EntrainementData) {
-  for (let i = e.exercices.length - 1; i >= 0; i--) passerExercice(e, i);
 }
 
 function annulerDerniere(e: EntrainementData) {
@@ -305,15 +361,16 @@ function Progression({ methode, consigne, exercice }: { methode: Methode; consig
   );
 }
 
-function SaisieSerie({ cible, initial, onValider }: { cible: Cible; initial: number; onValider: (resultat: number, forcees: number) => void }) {
+/** Stays at the bottom of the screen, however long the picture and the table above it. */
+function SaisieSerie({ cible, libelle, initial, onValider }: { cible: Cible; libelle: string; initial: number; onValider: (resultat: number, forcees: number) => void }) {
   const [value, setValue] = useState(initial);
   const [forcees, setForcees] = useState(0);
   const [showForcees, setShowForcees] = useState(false);
   const timed = enSecondes(cible);
   return (
-    <section className="card saisie">
+    <section className="saisie sticky-actions">
+      <p className="field-label">{libelle}</p>
       {timed ? <Chrono secondes={cible.type === 'duree' ? initial : undefined} onFin={(s) => setValue(s)} /> : null}
-      <p className="field-label">{timed ? 'Tenu' : 'Répétitions'}</p>
       <Stepper value={value} onChange={setValue} step={timed ? 5 : 1} format={timed ? formatDuree : undefined} />
       {showForcees ? (
         <>
@@ -430,7 +487,7 @@ function NoteExercice({ fait, onChange }: { fait: ExerciceFait; onChange: (text:
 }
 
 /** The rest countdown. Its end is a wall-clock time, so it keeps running if the app is closed and reopened. */
-export function Repos({ repos, brouillon }: { repos: NonNullable<Brouillon['repos']>; brouillon: Brouillon }) {
+export function Repos({ repos, brouillon, children }: { repos: NonNullable<Brouillon['repos']>; brouillon: Brouillon; children?: ReactNode }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
@@ -458,6 +515,7 @@ export function Repos({ repos, brouillon }: { repos: NonNullable<Brouillon['repo
           Passer le repos
         </button>
       </div>
+      {children}
       {alerte === 'echec' ? <p className="banner banner-warn">L’alerte n’a pas pu être programmée : gardez cet écran ouvert.</p> : null}
       {alerte === 'refusee' ? (
         <p className="banner banner-warn">
