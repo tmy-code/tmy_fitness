@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { resumeSeries } from './format.ts';
+import { formatDate, resumeSeries } from './format.ts';
+
+describe('formatDate', () => {
+  it('adds the year only when it is not the current one', () => {
+    const now = new Date(2026, 11, 26);
+    expect(formatDate('2026-10-16', now)).toBe('ven. 16 oct.');
+    expect(formatDate('2025-10-31', now)).toBe('ven. 31 oct. 2025');
+  });
+});
 
 describe('resumeSeries', () => {
   it('groups consecutive equal Séries', () => {

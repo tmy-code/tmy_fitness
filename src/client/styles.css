@@ -640,7 +640,6 @@ textarea:disabled {
 }
 
 /* The Chrono's button sits right above the stepper: keep them apart. */
-.saisie .chrono + .stepper,
 .saisie .button + .stepper {
   margin-top: 12px;
 }

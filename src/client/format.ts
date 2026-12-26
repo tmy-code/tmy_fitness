@@ -8,9 +8,12 @@ export function todayIso(now = new Date()): string {
 }
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const dateFormatAnnee = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-export function formatDate(iso: string): string {
-  return dateFormat.format(new Date(`${iso}T12:00:00`));
+/** "ven. 16 oct.", with the year when it is not the current one: "ven. 31 oct. 2025". */
+export function formatDate(iso: string, now = new Date()): string {
+  const format = iso.startsWith(`${now.getFullYear()}-`) ? dateFormat : dateFormatAnnee;
+  return format.format(new Date(`${iso}T12:00:00`));
 }
 
 /** 90 → "1 min 30", 45 → "45 s". */

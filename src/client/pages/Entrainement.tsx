@@ -367,10 +367,8 @@ function SaisieSerie({ cible, libelle, initial, onValider }: { cible: Cible; lib
   const [forcees, setForcees] = useState(0);
   const [showForcees, setShowForcees] = useState(false);
   const timed = enSecondes(cible);
-  return (
-    <section className="saisie sticky-actions">
-      <p className="field-label">{libelle}</p>
-      {timed ? <Chrono secondes={cible.type === 'duree' ? initial : undefined} onFin={(s) => setValue(s)} /> : null}
+  const saisie = (
+    <>
       <Stepper value={value} onChange={setValue} step={timed ? 5 : 1} format={timed ? formatDuree : undefined} />
       {showForcees ? (
         <>
@@ -385,6 +383,18 @@ function SaisieSerie({ cible, libelle, initial, onValider }: { cible: Cible; lib
       <button type="button" className="button button-primary button-block button-big" onClick={() => onValider(value, forcees)}>
         ✓ Valider la série
       </button>
+    </>
+  );
+  return (
+    <section className="saisie sticky-actions">
+      <p className="field-label">{libelle}</p>
+      {timed ? (
+        <Chrono secondes={cible.type === 'duree' ? initial : undefined} onFin={setValue}>
+          {saisie}
+        </Chrono>
+      ) : (
+        saisie
+      )}
     </section>
   );
 }
@@ -392,8 +402,9 @@ function SaisieSerie({ cible, libelle, initial, onValider }: { cible: Cible; lib
 /**
  * A hold timer for timed Séries: counts down the target, then signals.
  * Without a target ("as long as possible") it counts up until stopped.
+ * Its children (the Résultat and its Valider button) step aside while it runs: the time held is only known at the end.
  */
-export function Chrono({ secondes, onFin }: { secondes?: number; onFin: (s: number) => void }) {
+export function Chrono({ secondes, onFin, children }: { secondes?: number; onFin: (s: number) => void; children?: ReactNode }) {
   const [debut, setDebut] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -411,17 +422,20 @@ export function Chrono({ secondes, onFin }: { secondes?: number; onFin: (s: numb
   }, [debut, ecoule, secondes, onFin]);
   if (debut === null)
     return (
-      <button
-        type="button"
-        className="button button-block"
-        onClick={() => {
-          preparerSon();
-          setNow(Date.now());
-          setDebut(Date.now());
-        }}
-      >
-        ▶ Démarrer le chrono{secondes !== undefined ? ` (${formatDuree(secondes)})` : ''}
-      </button>
+      <>
+        <button
+          type="button"
+          className="button button-block"
+          onClick={() => {
+            preparerSon();
+            setNow(Date.now());
+            setDebut(Date.now());
+          }}
+        >
+          ▶ Démarrer le chrono{secondes !== undefined ? ` (${formatDuree(secondes)})` : ''}
+        </button>
+        {children}
+      </>
     );
   return (
     <div className="chrono">
