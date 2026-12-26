@@ -8,7 +8,7 @@ import { etapeDe } from '../../shared/progression.ts';
 import { etapeActuelle, libelleFrequence, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { newId } from '../api.ts';
 import { Layout, NotFound } from '../components.tsx';
-import { confirmAction } from '../feedback.ts';
+import { confirmAction, useLeaveGuard } from '../feedback.ts';
 import { formatDate, todayIso } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
@@ -130,7 +130,9 @@ export function BouclePage({ methode, carnet, niveauId }: { methode: Methode; ca
         return { partie, consigne: c, exercice: ex, depart: departBoucle(c, ex, carnet.entrainements) };
       })
     : [];
-  const [departs, setDeparts] = useState(() => new Map(lignes.map((l) => [l.consigne.id, l.depart])));
+  const [suggeres] = useState(() => new Map(lignes.map((l) => [l.consigne.id, l.depart])));
+  const [departs, setDeparts] = useState(suggeres);
+  useLeaveGuard(departs !== suggeres);
   if (!niveau) return <NotFound what="Niveau" />;
 
   function commencer() {
@@ -140,7 +142,7 @@ export function BouclePage({ methode, carnet, niveauId }: { methode: Methode; ca
   }
 
   return (
-    <Layout title={`Boucle · ${niveau.nom}`} back="/niveaux">
+    <Layout title={`Boucle · ${niveau.nom}`} back="/niveaux" entry>
       <p className="muted">Objectifs de départ suggérés (≈ 65 % de vos meilleures séries). Ajustez si besoin.</p>
       {lignes.map((l) => (
         <div className="card" key={l.consigne.id}>

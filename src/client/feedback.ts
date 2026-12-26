@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 /** A short message after an action ("Entraînement supprimé"), optionally with a way to take it back. */
 export interface Toast {
@@ -53,6 +53,31 @@ export function showToast(text: string, undo?: Toast['undo']): void {
 export function dismissToast(): void {
   clearTimeout(timer);
   update({ toast: null });
+}
+
+/** Answers "no" to the open question, if any (the Android back button closes the dialog first). True if there was one. */
+export function cancelConfirm(): boolean {
+  if (!state.confirm) return false;
+  state.confirm.resolve(false);
+  return true;
+}
+
+let saisieNonEnregistree = false;
+
+/** While `modifie` is true, the links of the top bar and Android's back button ask before leaving the screen. */
+export function useLeaveGuard(modifie: boolean): void {
+  useEffect(() => {
+    if (!modifie) return;
+    saisieNonEnregistree = true;
+    return () => {
+      saisieNonEnregistree = false;
+    };
+  }, [modifie]);
+}
+
+/** True when the user may leave the current screen (nothing unsaved, or the question was answered "leave"). */
+export async function leaveAllowed(): Promise<boolean> {
+  return !saisieNonEnregistree || confirmAction('Quitter sans enregistrer ? Vos changements seront perdus.', { confirm: 'Quitter', cancel: 'Continuer la saisie' });
 }
 
 /** Asks in the app's dialog; resolves true when the user confirms. */

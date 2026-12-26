@@ -66,6 +66,28 @@ export function reposApres(partie: Partie, e: Entrainement, exercice: number, se
   return lastOfBloc && bloc.repos !== undefined ? bloc.repos : own;
 }
 
+/** Removes the Séries not done from one Exercice (and the Exercice itself if none was done). */
+export function passerExercice(e: Entrainement, index: number): void {
+  const x = e.exercices[index]!;
+  x.series = x.series.filter((s) => s.resultat !== null);
+  if (x.series.length === 0) e.exercices.splice(index, 1);
+}
+
+/**
+ * Stops the Entraînement here: the Séries not done are removed, and it becomes a Split without the Blocs not started,
+ * so they are proposed again next time. A Bloc whose Exercices were all skipped one by one counts as dealt with.
+ */
+export function terminerMaintenant(e: Entrainement, partie: Partie): void {
+  const nonCommences = partie.blocs.filter((b) => {
+    const faits = e.exercices.filter((x) => b.consignes.some((c) => c.id === x.ref));
+    return faits.length > 0 && faits.every((x) => x.series.every((s) => s.resultat === null));
+  });
+  if (nonCommences.length > 0) {
+    e.blocs = (e.blocs ?? partie.blocs.map((b) => b.id)).filter((id) => !nonCommences.some((b) => b.id === id));
+  }
+  for (let i = e.exercices.length - 1; i >= 0; i--) passerExercice(e, i);
+}
+
 /** "Passer à C2 ?" and "Passer au Deuxième programme ?" suggestions at the end of an Entraînement. */
 export function suggestionsFin(niveau: Niveau, partie: Partie, e: Entrainement, carnet: Carnet): (Suggestion & { consigne?: string })[] {
   const out: (Suggestion & { consigne?: string })[] = [];

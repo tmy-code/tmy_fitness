@@ -14,7 +14,7 @@ import {
 import { newId } from '../api.ts';
 import { ChampNombre, Layout, NotFound, Stepper } from '../components.tsx';
 import { preparerSon, useEcranAllume } from '../device.ts';
-import { confirmAction, showToast } from '../feedback.ts';
+import { confirmAction, showToast, useLeaveGuard } from '../feedback.ts';
 import { formatChrono, formatDate, resumeSeries, todayIso } from '../format.ts';
 import { navigate } from '../router.ts';
 import { enqueue, saveBrouillon, useStore } from '../store.ts';
@@ -75,8 +75,9 @@ export function PersonnalisePage({ carnet }: { carnet: Carnet }) {
 export function PersonnaliseDetail({ carnet, id }: { carnet: Carnet; id: string }) {
   const original = carnet.personnalises.find((e) => e.id === id);
   const [draft, setDraft] = useState(original);
-  if (!original || !draft) return <NotFound what="Séance personnalisée" />;
   const changed = JSON.stringify(draft) !== JSON.stringify(original);
+  useLeaveGuard(changed);
+  if (!original || !draft) return <NotFound what="Séance personnalisée" />;
   const erreur = aCompleter(draft);
 
   return (

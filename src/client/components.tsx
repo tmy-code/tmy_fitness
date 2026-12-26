@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Operation } from '../shared/operations.ts';
-import { dismissToast, useFeedback } from './feedback.ts';
+import { dismissToast, leaveAllowed, useFeedback } from './feedback.ts';
 import { Icon, type IconName } from './icons.tsx';
-import { useRoute } from './router.ts';
+import { navigate, useRoute } from './router.ts';
 import { dismissRejected, needsServerAddress, sync, useStore } from './store.ts';
 
 /** The tabs of the bottom menu (top bar on a wide screen), as in the other TMY apps. */
@@ -29,6 +29,21 @@ function TabBar() {
         </a>
       ))}
     </nav>
+  );
+}
+
+/** A link that first asks the open screen whether it may be left (unsaved input), then goes there. */
+function GuardedLink({ to, className, children, ...rest }: { to: string; className?: string; children: ReactNode; 'aria-label'?: string }) {
+  function go(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    void leaveAllowed().then((ok) => {
+      if (ok) navigate(to);
+    });
+  }
+  return (
+    <a className={className} href={`#${to}`} onClick={go} {...rest}>
+      {children}
+    </a>
   );
 }
 
@@ -60,13 +75,13 @@ export function Layout({
       <header className="topbar">
         <div className="topbar-side">
           {back !== undefined ? (
-            <a className="back" href={`#${back}`} aria-label="Retour">
+            <GuardedLink className="back" to={back} aria-label="Retour">
               ‹
-            </a>
+            </GuardedLink>
           ) : null}
-          <a className="home-link" href="#/">
+          <GuardedLink className="home-link" to="/">
             _fitness
-          </a>
+          </GuardedLink>
         </div>
         {entry || bare ? null : <TabBar />}
         <div className="topbar-side topbar-end">
