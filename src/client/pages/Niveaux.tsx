@@ -3,12 +3,12 @@ import { departBoucle } from '../../shared/boucle.ts';
 import type { Carnet } from '../../shared/carnet.ts';
 import { consigneEffective, exerciceActuel } from '../../shared/consigne.ts';
 import { consignesOf, type Methode, type Niveau } from '../../shared/methode.ts';
-import { demarrerBoucle } from '../../shared/parcours.ts';
+import { changementAnnulable, demarrerBoucle } from '../../shared/parcours.ts';
 import { etapeDe } from '../../shared/progression.ts';
 import { etapeActuelle, libelleFrequence, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { newId } from '../api.ts';
 import { Layout, NotFound } from '../components.tsx';
-import { confirmAction, useLeaveGuard } from '../feedback.ts';
+import { confirmAction, showToast, useLeaveGuard } from '../feedback.ts';
 import { formatDate, todayIso } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
@@ -17,8 +17,27 @@ import { enqueue } from '../store.ts';
 export function NiveauxPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
   const actuel = niveauActuel(methode, carnet);
   const etape = etapeActuelle(carnet.parcours);
+  const annulable = changementAnnulable(carnet);
+  const nomNiveau = (id: string) => methode.niveaux.find((n) => n.id === id)?.nom ?? id;
   return (
     <Layout title="Niveau" back="/">
+      {annulable ? (
+        <section className="card">
+          <p>
+            {nomNiveau(annulable.etape.niveau)} commencé le {formatDate(annulable.etape.debut)} : changé par erreur ?
+          </p>
+          <button
+            type="button"
+            className="button button-block"
+            onClick={() => {
+              void enqueue({ kind: 'supprimer-parcours', id: annulable.etape.id });
+              showToast(`Changement annulé : retour au ${nomNiveau(annulable.precedente.niveau)}`);
+            }}
+          >
+            Revenir au {nomNiveau(annulable.precedente.niveau)}
+          </button>
+        </section>
+      ) : null}
       {actuel ? <NiveauActuel methode={methode} carnet={carnet} niveau={actuel} /> : <p className="muted">Aucun Niveau commencé.</p>}
 
       <section>

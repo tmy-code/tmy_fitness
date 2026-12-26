@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Consigne, Niveau } from './methode.ts';
-import { demarrerApresTests, demarrerBoucle, terminerEntrainement } from './parcours.ts';
+import { changementAnnulable, demarrerApresTests, demarrerBoucle, terminerEntrainement } from './parcours.ts';
 import { entrainementDemo } from './test-helpers.ts';
 
 const niveau = (extra: object = {}) => ({ id: 'n1', organisation: 'programmes', parties: [{ id: 'p1' }, { id: 'p2' }], ...extra }) as unknown as Niveau;
@@ -18,6 +18,16 @@ describe('parcours', () => {
       { kind: 'exercice-actuel', data: { consigne: 'c1', exercice: 'C2' } },
       { kind: 'programme-actuel', data: { niveau: 'n1', partie: 'p2' } },
     ]);
+  });
+
+  it('takes back a Changement de niveau only while nothing was trained on the new Niveau', () => {
+    const n1 = { id: 'etape-0001', niveau: 'n1', debut: '2026-09-01', boucle: false };
+    const n2 = { id: 'etape-0002', niveau: 'n2', debut: '2026-11-02', boucle: false };
+    const avant = entrainementDemo('2026-11-02', [], { niveau: 'n1' });
+    expect(changementAnnulable({ parcours: [n1, n2], entrainements: [avant] })).toEqual({ etape: n2, precedente: n1 });
+    expect(changementAnnulable({ parcours: [n1, n2], entrainements: [avant, entrainementDemo('2026-11-02', [], { niveau: 'n2' })] })).toBeNull();
+    expect(changementAnnulable({ parcours: [n1, { ...n2, boucle: true }], entrainements: [] })).toBeNull();
+    expect(changementAnnulable({ parcours: [n1], entrainements: [] })).toBeNull();
   });
 
   it('starts a Boucle: a reprise per reps Consigne and the first Programme again', () => {

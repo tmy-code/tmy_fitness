@@ -141,18 +141,8 @@ function EtapeEnCours({ methode, etape, numero, onValider }: { methode: Methode;
   const timed = enSecondes(etape.cible);
   const [value, setValue] = useState(etape.cible.type === 'reps' ? etape.cible.n : etape.cible.type === 'duree' ? etape.cible.secondes : 0);
   const page = pageExercice(methode, etape.exercice);
-  return (
-    <section className="card saisie">
-      <p className="eyebrow">Étape {numero}</p>
-      <h2>{nomExercice(methode, etape.exercice)}</h2>
-      <p className="muted small">
-        Objectif : {formatCible(etape.cible)}
-        {page ? ` · Descriptif p. ${page}` : ''}
-      </p>
-      <PhotoExercice exercice={etape.exercice} />
-      <DescriptionExercice methode={methode} exercice={etape.exercice} ouverte />
-      {etape.note ? <p className="consigne-note">{etape.note}</p> : null}
-      {timed ? <Chrono secondes={etape.cible.type === 'duree' ? etape.cible.secondes : undefined} onFin={setValue} /> : null}
+  const saisie = (
+    <>
       <p className="field-label">{timed ? 'Tenu' : 'Répétitions faites'}</p>
       <Stepper value={value} onChange={setValue} step={timed ? 5 : 1} format={timed ? formatDuree : undefined} />
       <button
@@ -165,6 +155,26 @@ function EtapeEnCours({ methode, etape, numero, onValider }: { methode: Methode;
       >
         ✓ Valider
       </button>
+    </>
+  );
+  return (
+    <section className="card saisie">
+      <p className="eyebrow">Étape {numero}</p>
+      <h2>{nomExercice(methode, etape.exercice)}</h2>
+      <p className="muted small">
+        Objectif : {formatCible(etape.cible)}
+        {page ? ` · Descriptif p. ${page}` : ''}
+      </p>
+      <PhotoExercice exercice={etape.exercice} />
+      <DescriptionExercice methode={methode} exercice={etape.exercice} ouverte />
+      {etape.note ? <p className="consigne-note">{etape.note}</p> : null}
+      {timed ? (
+        <Chrono secondes={etape.cible.type === 'duree' ? etape.cible.secondes : undefined} onFin={setValue}>
+          {saisie}
+        </Chrono>
+      ) : (
+        saisie
+      )}
     </section>
   );
 }

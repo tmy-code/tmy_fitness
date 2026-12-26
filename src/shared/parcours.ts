@@ -1,4 +1,4 @@
-import type { Entrainement } from './carnet.ts';
+import type { Carnet, Entrainement, EtapeParcours } from './carnet.ts';
 import type { Consigne, Niveau, Partie } from './methode.ts';
 import type { Operation } from './operations.ts';
 import type { suggestionsFin } from './seance.ts';
@@ -25,6 +25,18 @@ export function demarrerApresTests(niveau: Niveau, partie: Partie | undefined, c
   if (partie) ops.push({ kind: 'programme-actuel', data: { niveau: niveau.id, partie: partie.id } });
   for (const x of exercicesDeDepart(niveau, conclusion.exercices)) ops.push({ kind: 'exercice-actuel', data: x });
   return ops;
+}
+
+/**
+ * The latest Changement de niveau, when it can be taken back: nothing was trained on the new Niveau since, so removing it
+ * from the Parcours loses nothing. Not for a Boucle, which also restarts the Objectifs, nor for the very first Niveau.
+ */
+export function changementAnnulable({ parcours, entrainements }: Pick<Carnet, 'parcours' | 'entrainements'>): { etape: EtapeParcours; precedente: EtapeParcours } | null {
+  const etape = parcours.at(-1);
+  const precedente = parcours.at(-2);
+  if (!etape || !precedente || etape.boucle) return null;
+  const entame = entrainements.some((e) => e.kind === 'entrainement' && e.niveau === etape.niveau && e.date >= etape.debut);
+  return entame ? null : { etape, precedente };
 }
 
 /** Starting a Boucle: every Consigne with reps Séries restarts from its chosen départ, and Programmes go back to the first. */
