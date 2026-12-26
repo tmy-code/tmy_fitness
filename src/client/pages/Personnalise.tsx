@@ -2,22 +2,27 @@ import { Fragment, useState, type FormEvent } from 'react';
 import { entrainementPersonnalise, type Carnet, type EntrainementPersonnalise, type ExercicePersonnalise, type SeriePersonnalisee, type TypeSerie } from '../../shared/carnet.ts';
 import {
   aCompleter,
+  aFaire,
+  aPrevoir,
   changerType,
   cleExercice,
   exercicesConnus,
   nettoyer,
   nouvelEntrainementPersonnalise,
   nouvelExercice,
+  rempli,
   serieSuivante,
   type ExerciceConnu,
+  type SerieSaisie,
 } from '../../shared/personnalise.ts';
 import { newId } from '../api.ts';
 import { ChampNombre, Layout, NotFound, Stepper } from '../components.tsx';
 import { preparerSon, useEcranAllume } from '../device.ts';
 import { confirmAction, showToast, useLeaveGuard } from '../feedback.ts';
-import { formatChrono, formatDate, resumeSeries, todayIso } from '../format.ts';
+import { formatChrono, formatDate, pluriel, resumeSeries, todayIso } from '../format.ts';
 import { navigate } from '../router.ts';
 import { enqueue, saveBrouillon, useStore } from '../store.ts';
+import { ActionsDetail, AnnulerCorrections } from './Carnet.tsx';
 import { AbandonButton, Chrono, Repos } from './Entrainement.tsx';
 
 const RACCOURCIS_REPOS = [60, 90, 120, 180];
@@ -37,10 +42,15 @@ export function PersonnalisePage({ carnet }: { carnet: Carnet }) {
   const repos = brouillon?.repos ?? null;
   const erreur = aCompleter(e);
 
-  function enregistrer() {
+  const pasFaites = e.exercices.flatMap((x) => x.series).filter(aFaire).length;
+
+  async function enregistrer() {
+    const message = pluriel(pasFaites, 'série n’est pas cochée « Faite » : elle ne sera pas enregistrée.', 'séries ne sont pas cochées « Faite » : elles ne seront pas enregistrées.');
+    if (pasFaites > 0 && !(await confirmAction(message, { confirm: 'Enregistrer quand même', cancel: 'Continuer la séance', danger: false }))) return;
     void enqueue({ kind: 'personnalise', data: entrainementPersonnalise.parse(nettoyer(e)) });
     void saveBrouillon(null);
     navigate('/', { replace: true });
+    showToast('Séance enregistrée');
   }
 
   return (
@@ -55,10 +65,9 @@ export function PersonnalisePage({ carnet }: { carnet: Carnet }) {
           void saveBrouillon({ personnalise: e, repos: { fin: Date.now() + secondes * 1000, total: secondes } });
         }}
       />
-      <p className="muted small">Toutes les séries affichées seront enregistrées : retirez celles que vous n’avez pas faites.</p>
       <div className="sticky-actions">
         {erreur ? <p className="muted small">{erreur}</p> : null}
-        <button type="button" className="button button-primary button-block" disabled={erreur !== null} onClick={enregistrer}>
+        <button type="button" className="button button-primary button-block" disabled={erreur !== null} onClick={() => void enregistrer()}>
           Enregistrer la séance
         </button>
       </div>
@@ -71,14 +80,41 @@ export function PersonnalisePage({ carnet }: { carnet: Carnet }) {
   );
 }
 
-/** One past Séance personnalisée, editable. It never touches the Brouillon. */
+/** One past Séance personnalisée: shown first, corrected on demand. It never touches the Brouillon. */
 export function PersonnaliseDetail({ carnet, id }: { carnet: Carnet; id: string }) {
   const original = carnet.personnalises.find((e) => e.id === id);
   const [draft, setDraft] = useState(original);
+  const [edition, setEdition] = useState(false);
   const changed = JSON.stringify(draft) !== JSON.stringify(original);
-  useLeaveGuard(changed);
+  useLeaveGuard(edition && changed);
   if (!original || !draft) return <NotFound what="Séance personnalisée" />;
   const erreur = aCompleter(draft);
+
+  if (!edition)
+    return (
+      <Layout title={formatDate(original.date)} back="/carnet">
+        <h2 className="sous-titre">{original.nom ?? 'Séance personnalisée'}</h2>
+        {original.exercices.map((x, i) => (
+          <section className="card" key={i}>
+            <h2>{x.nom}</h2>
+            <p>{resumeSeries(x.series)}</p>
+            {x.note ? <p className="muted small">Note : {x.note}</p> : null}
+          </section>
+        ))}
+        <ActionsDetail
+          onCorriger={() => {
+            setDraft(original);
+            setEdition(true);
+          }}
+          onSupprimer={async () => {
+            if (!(await confirmAction('Supprimer cette séance du Carnet ? Ses séries seront perdues.', { confirm: 'Supprimer la séance' }))) return;
+            void enqueue({ kind: 'supprimer-personnalise', id: original.id });
+            navigate('/carnet', { replace: true });
+            showToast('Séance supprimée');
+          }}
+        />
+      </Layout>
+    );
 
   return (
     <Layout title={formatDate(original.date)} back="/carnet" entry>
@@ -91,24 +127,14 @@ export function PersonnaliseDetail({ carnet, id }: { carnet: Carnet; id: string 
           disabled={!changed || erreur !== null}
           onClick={() => {
             void enqueue({ kind: 'personnalise', data: entrainementPersonnalise.parse(nettoyer(draft)) });
-            navigate('/carnet');
+            setEdition(false);
+            showToast('Corrections enregistrées');
           }}
         >
           Enregistrer les corrections
         </button>
       </div>
-      <button
-        type="button"
-        className="button button-danger button-block"
-        onClick={async () => {
-          if (!(await confirmAction('Supprimer cette séance du Carnet ? Ses séries seront perdues.', { confirm: 'Supprimer la séance' }))) return;
-          void enqueue({ kind: 'supprimer-personnalise', id: original.id });
-          navigate('/carnet', { replace: true });
-          showToast('Séance supprimée');
-        }}
-      >
-        Supprimer
-      </button>
+      <AnnulerCorrections onAnnuler={() => setEdition(false)} />
     </Layout>
   );
 }
@@ -133,7 +159,8 @@ function Editeur({
   const propositions = connus.filter((c) => !listes.has(c.cle) && c.cle.includes(cleExercice(texte))).slice(0, 6);
 
   function ajouter(nom: string) {
-    onChange({ ...e, exercices: [...e.exercices, nouvelExercice(nom, connus)] });
+    const x = nouvelExercice(nom, connus);
+    onChange({ ...e, exercices: [...e.exercices, onRepos ? { ...x, series: aPrevoir(x.series) } : x] });
     setCles([...cles, newId()]);
     setOuvert(e.exercices.length);
     setTexte('');
@@ -146,21 +173,15 @@ function Editeur({
 
   return (
     <>
-      <label className="field">
-        <span className="field-label">Date</span>
-        <input type="date" value={e.date} onChange={(event) => event.target.value && onChange({ ...e, date: event.target.value })} />
-      </label>
-      <label className="field">
-        <span className="field-label">Nom (facultatif)</span>
-        <input maxLength={80} value={e.nom ?? ''} placeholder="haut du corps, machines…" onChange={(event) => onChange({ ...e, nom: event.target.value || undefined })} />
-      </label>
-
       {e.exercices.map((x, i) => (
         <Fragment key={cles[i]}>
           {i === ouvert ? null : (
             <button type="button" className="card choice" onClick={() => setOuvert(i)}>
               <h2>{x.nom || `Exercice ${i + 1}`}</h2>
-              <p className="muted small">{resumeSeries(x.series)}</p>
+              <p className="muted small">
+                {resumeSeries(x.series)}
+                {x.series.some(aFaire) ? ` · ${x.series.filter((s) => !aFaire(s)).length}/${x.series.length} faites` : ''}
+              </p>
             </button>
           )}
           {/* Hidden rather than removed: its Chrono may be running. */}
@@ -201,11 +222,18 @@ function Editeur({
           </button>
         </form>
       </section>
+
+      <label className="field">
+        <span className="field-label">Date</span>
+        <input type="date" value={e.date} onChange={(event) => event.target.value && onChange({ ...e, date: event.target.value })} />
+      </label>
+      <label className="field">
+        <span className="field-label">Nom (facultatif)</span>
+        <input maxLength={80} value={e.nom ?? ''} placeholder="haut du corps, machines…" onChange={(event) => onChange({ ...e, nom: event.target.value || undefined })} />
+      </label>
     </>
   );
 }
-
-const rempli = (s: SeriePersonnalisee) => (s.type === 'duree' ? s.secondes > 0 : s.reps > 0 || (s.type === 'poids' && s.poids > 0));
 
 function CarteExercice({
   x,
@@ -224,7 +252,9 @@ function CarteExercice({
 }) {
   const [noteOuverte, setNoteOuverte] = useState(!!x.note);
   const [cles, setCles] = useState(() => x.series.map(newId));
-  const serie = (j: number, next: SeriePersonnalisee) => onChange({ ...x, series: x.series.map((s, k) => (k === j ? next : s)) });
+  const serie = (j: number, next: SerieSaisie) => onChange({ ...x, series: x.series.map((s, k) => (k === j ? next : s)) });
+  // Typing a result says the Série was done.
+  const saisir = (j: number, next: SeriePersonnalisee) => serie(j, { ...next, aFaire: undefined });
 
   async function retirer() {
     if (x.series.some(rempli) && !(await confirmAction(`Retirer « ${x.nom || `Exercice ${numero}`} » et ses séries ?`, { confirm: 'Retirer l’exercice' }))) return;
@@ -247,9 +277,9 @@ function CarteExercice({
         <div className="serie-perso" key={cles[j]}>
           <div className="serie-perso-ligne">
             <span className="field-label">Série {j + 1}</span>
-            <select aria-label={`Type de la série ${j + 1}`} value={s.type} onChange={(e) => serie(j, changerType(s, e.target.value as TypeSerie))}>
+            <select aria-label={`Type de la série ${j + 1}`} value={s.type} onChange={(e) => saisir(j, changerType(s, e.target.value as TypeSerie))}>
               <option value="reps">Répétitions</option>
-              <option value="poids">Répétitions + poids</option>
+              <option value="poids">Rép. + poids</option>
               <option value="duree">Durée</option>
             </select>
             <button
@@ -268,26 +298,32 @@ function CarteExercice({
           {s.type === 'duree' ? (
             <>
               <div className="serie-perso-ligne">
-                <ChampNombre label={`Minutes, série ${j + 1}`} value={Math.floor(s.secondes / 60)} max={1440} onChange={(m) => serie(j, { ...s, secondes: Math.min(86_400, m * 60 + (s.secondes % 60)) })} />
+                <ChampNombre label={`Minutes, série ${j + 1}`} value={Math.floor(s.secondes / 60)} max={1440} onChange={(m) => saisir(j, { ...s, secondes: Math.min(86_400, m * 60 + (s.secondes % 60)) })} />
                 <span>min</span>
-                <ChampNombre label={`Secondes, série ${j + 1}`} value={s.secondes % 60} max={86_400} onChange={(n) => serie(j, { ...s, secondes: Math.min(86_400, Math.floor(s.secondes / 60) * 60 + n) })} />
+                <ChampNombre label={`Secondes, série ${j + 1}`} value={s.secondes % 60} max={86_400} onChange={(n) => saisir(j, { ...s, secondes: Math.min(86_400, Math.floor(s.secondes / 60) * 60 + n) })} />
                 <span>s</span>
               </div>
-              <Chrono onFin={(secondes) => serie(j, { ...s, secondes })} />
+              <Chrono onFin={(secondes) => saisir(j, { ...s, secondes })} />
             </>
           ) : (
             <div className="serie-perso-ligne">
-              <ChampNombre label={`Répétitions, série ${j + 1}`} value={s.reps} max={10_000} onChange={(reps) => serie(j, { ...s, reps })} />
+              <ChampNombre label={`Répétitions, série ${j + 1}`} value={s.reps} max={10_000} onChange={(reps) => saisir(j, { ...s, reps })} />
               <span>rép.</span>
               {s.type === 'poids' ? (
                 <>
                   <span>×</span>
-                  <ChampNombre label={`Poids en kg, série ${j + 1}`} value={s.poids} decimal max={1000} onChange={(poids) => serie(j, { ...s, poids })} />
+                  <ChampNombre label={`Poids en kg, série ${j + 1}`} value={s.poids} decimal max={1000} onChange={(poids) => saisir(j, { ...s, poids })} />
                   <span>kg</span>
                 </>
               ) : null}
             </div>
           )}
+          {onRepos && rempli(s) ? (
+            <label className="serie-perso-faite">
+              <input type="checkbox" checked={!aFaire(s)} onChange={(e) => serie(j, { ...s, aFaire: !e.target.checked })} />
+              Faite
+            </label>
+          ) : null}
         </div>
       ))}
       <button
@@ -295,7 +331,8 @@ function CarteExercice({
         className="button button-block"
         disabled={x.series.length >= 50}
         onClick={() => {
-          onChange({ ...x, series: [...x.series, serieSuivante(x.series)] });
+          const suivante = [serieSuivante(x.series)];
+          onChange({ ...x, series: [...x.series, ...(onRepos ? aPrevoir(suivante) : suivante)] });
           setCles([...cles, newId()]);
         }}
       >

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { methode as methodeSchema, type Methode } from '../../shared/methode.ts';
+import { consignesOf, methode as methodeSchema, type Methode } from '../../shared/methode.ts';
 import type { Carnet } from '../../shared/carnet.ts';
+import { consigneEffective, exerciceActuel } from '../../shared/consigne.ts';
 import { blocsFaitsDepuisDebut, blocsProposes, etapeActuelle, ligneFrequence, niveauActuel, prochainePartie } from '../../shared/prochain.ts';
 import { diagnosticNiveau, semainesDepuis } from '../../shared/stagnation.ts';
 import { Layout, NeedsConnection } from '../components.tsx';
@@ -68,9 +69,13 @@ function Prochain({ methode, carnet, enCours }: { methode: Methode; carnet: Carn
   const faits = blocsFaitsDepuisDebut(partie, carnet.entrainements);
   const restants = partie.blocs.filter((b) => !faits.includes(b.id));
   const ligne = ligneFrequence(niveau, carnet, todayIso());
+  const faitAujourdhui = ligne.joursDepuis === 0;
+  // The remaining Blocs of a Split are done on the following days, whatever the Fréquence says.
+  const jourEntrainement = !faitAujourdhui && (ligne.jourEntrainement || faits.length > 0);
   const etape = etapeActuelle(carnet.parcours);
   const semaines = etape ? semainesDepuis(etape.debut, todayIso()) : 0;
   const diagnostic = carnet.reglages.entretien ? { bloques: [], total: 0, partout: false } : diagnosticNiveau(niveau, carnet);
+  const consigneDe = (code: string) => consignesOf(niveau).find(({ consigne }) => exerciceActuel(consigneEffective(consigne, carnet), carnet) === code)?.consigne.id;
   return (
     <section className="card">
       <p className="eyebrow">Prochain entraînement</p>
@@ -85,9 +90,9 @@ function Prochain({ methode, carnet, enCours }: { methode: Methode; carnet: Carn
             : pluriel(partie.blocs.length, 'bloc', 'blocs')}
       </p>
       {ligne.libelle ? (
-        <p className={ligne.jourEntrainement ? 'ok small' : 'muted small'}>
-          Fréquence conseillée : {ligne.libelle}
-          {ligne.joursDepuis !== null ? ` · dernier entraînement ${ligne.joursDepuis === 0 ? "aujourd'hui" : `il y a ${pluriel(ligne.joursDepuis, 'jour', 'jours')}`}` : ''}
+        <p className={jourEntrainement ? 'ok small' : 'muted small'}>
+          <strong>{faitAujourdhui ? 'Entraînement fait aujourd’hui' : jourEntrainement ? 'Jour d’entraînement' : 'Jour de repos'}</strong> · fréquence conseillée : {ligne.libelle}
+          {ligne.joursDepuis ? ` · dernier entraînement il y a ${pluriel(ligne.joursDepuis, 'jour', 'jours')}` : ''}
         </p>
       ) : null}
       {carnet.reglages.entretien ? (
@@ -102,10 +107,18 @@ function Prochain({ methode, carnet, enCours }: { methode: Methode; carnet: Carn
       ) : null}
       {diagnostic.partout ? (
         <p className="banner banner-warn">
-          Pas de progrès sur {diagnostic.bloques.length} exercices sur {diagnostic.total} : tentez d’abord une <a href="#/niveaux">Boucle</a>, puis changez la Fréquence, et seulement ensuite de Niveau.
+          Pas de progrès sur {diagnostic.bloques.length} exercices sur {diagnostic.total} : tentez d’abord une <a href={`#/boucle/${niveau.id}`}>Boucle</a>, puis changez la Fréquence, et seulement ensuite de Niveau.
         </p>
       ) : diagnostic.bloques.length > 0 ? (
-        <p className="small">À la traîne : {diagnostic.bloques.map((c) => nomExercice(methode, c)).join(', ')} — une Mini-boucle (sur l’écran de chaque exercice, dans Niveau) peut les débloquer.</p>
+        <>
+          <p className="small">À la traîne : une Mini-boucle peut les débloquer.</p>
+          {diagnostic.bloques.map((c) => (
+            <a className="ligne-consigne" key={c} href={`#/consigne/${consigneDe(c)}`}>
+              <span>{nomExercice(methode, c)}</span>
+              <span className="muted small">Voir ›</span>
+            </a>
+          ))}
+        </>
       ) : null}
       {enCours ? null : (
         <a className="button button-primary button-block" href="#/entrainement">

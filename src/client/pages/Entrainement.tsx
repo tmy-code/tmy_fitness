@@ -11,11 +11,11 @@ import { nouvelEntrainement, objectifsAvecReglages, passerExercice, reposApres, 
 import { useEtatAlerte } from '../alerte-repos.ts';
 import { newId } from '../api.ts';
 import { Layout, Stepper } from '../components.tsx';
-import { confirmAction } from '../feedback.ts';
+import { confirmAction, showToast } from '../feedback.ts';
 import { preparerSon, signalFinRepos, useEcranAllume } from '../device.ts';
-import { formatChrono, formatDuree, formatObjectif, formatValeur, todayIso } from '../format.ts';
+import { formatChrono, formatDuree, formatObjectif, formatResultats, formatValeur, todayIso } from '../format.ts';
 import { DescriptionExercice, PhotoExercice } from '../images.tsx';
-import { indexConsignes, nomExercice, pageExercice } from '../lookup.ts';
+import { ciblesFaites, indexConsignes, nomExercice, pageExercice } from '../lookup.ts';
 import { isAndroidApp } from '../native.ts';
 import { navigate } from '../router.ts';
 import { enqueue, saveBrouillon, useStore, type Brouillon, type BrouillonLafay } from '../store.ts';
@@ -217,7 +217,7 @@ function EnCours({
         <DescriptionExercice methode={methode} exercice={fait.exercice} />
         <Progression methode={methode} consigne={consigne} exercice={fait.exercice} />
         {consigne.note ? <p className="consigne-note">{consigne.note}</p> : null}
-        {note ? <p className="perso-note">📝 {note}</p> : null}
+        {note ? <p className="perso-note">Note : {note}</p> : null}
         <table className="series">
           <thead>
             <tr>
@@ -266,22 +266,24 @@ function EnCours({
         }}
       />
 
-      <LestExercice
-        key={position.exercice}
-        fait={fait}
-        onChange={(lest) =>
-          update(brouillon, (x) => {
-            const cible = x.exercices[position.exercice]!;
-            cible.lest = lest;
-            // A new lest restarts the climb lower (like a Mini-boucle): refresh the Séries not done yet.
-            const { series: nouveaux } = objectifsAvecReglages(consigne, cible.exercice, carnet, lest);
-            cible.series.forEach((s, i) => {
-              if (s.resultat === null && nouveaux[i]) s.objectif = nouveaux[i]!.objectif;
-            });
-          })
-        }
-      />
-      <NoteExercice fait={fait} onChange={(text) => update(brouillon, (x) => (x.exercices[position.exercice]!.note = text || undefined))} />
+      <div className="liens">
+        <LestExercice
+          key={position.exercice}
+          fait={fait}
+          onChange={(lest) =>
+            update(brouillon, (x) => {
+              const cible = x.exercices[position.exercice]!;
+              cible.lest = lest;
+              // A new lest restarts the climb lower (like a Mini-boucle): refresh the Séries not done yet.
+              const { series: nouveaux } = objectifsAvecReglages(consigne, cible.exercice, carnet, lest);
+              cible.series.forEach((s, i) => {
+                if (s.resultat === null && nouveaux[i]) s.objectif = nouveaux[i]!.objectif;
+              });
+            })
+          }
+        />
+        <NoteExercice fait={fait} onChange={(text) => update(brouillon, (x) => (x.exercices[position.exercice]!.note = text || undefined))} />
+      </div>
 
       <div className="row-actions">
         <button type="button" className="button" disabled={position.serie === 0 && position.exercice === 0 && fait.series[0]!.resultat === null} onClick={() => update(brouillon, annulerDerniere, null)}>
@@ -370,7 +372,7 @@ function SaisieSerie({ cible, libelle, initial, onValider }: { cible: Cible; lib
   const saisie = (
     <>
       <Stepper value={value} onChange={setValue} step={timed ? 5 : 1} format={timed ? formatDuree : undefined} />
-      {showForcees ? (
+      {timed ? null : showForcees ? (
         <>
           <p className="field-label">Répétitions forcées</p>
           <Stepper value={forcees} onChange={setForcees} />
@@ -432,7 +434,7 @@ export function Chrono({ secondes, onFin, children }: { secondes?: number; onFin
             setDebut(Date.now());
           }}
         >
-          ▶ Démarrer le chrono{secondes !== undefined ? ` (${formatDuree(secondes)})` : ''}
+          Démarrer le chrono{secondes !== undefined ? ` (${formatDuree(secondes)})` : ''}
         </button>
         {children}
       </>
@@ -544,9 +546,11 @@ function Resume({ methode, carnet, brouillon, niveau, partie }: { methode: Metho
   const e = brouillon.entrainement;
   const suggestions = suggestionsFin(niveau, partie, e, carnet);
   const [acceptees, setAcceptees] = useState<number[]>([]);
+  const cibles = ciblesFaites(methode, carnet);
 
   function enregistrer() {
     void enqueue(...terminerEntrainement(e, niveau, suggestions, acceptees));
+    showToast('Entraînement enregistré');
     void saveBrouillon(null);
     navigate('/', { replace: true });
   }
@@ -554,7 +558,7 @@ function Resume({ methode, carnet, brouillon, niveau, partie }: { methode: Metho
   return (
     <>
       <section className="card">
-        <h2>Entraînement terminé 💪</h2>
+        <h2>Entraînement terminé</h2>
         {e.exercices.length === 0 ? <p className="muted">Aucune série faite.</p> : null}
         <ul className="resume">
           {e.exercices.map((x) => (
@@ -562,7 +566,7 @@ function Resume({ methode, carnet, brouillon, niveau, partie }: { methode: Metho
               <strong>{nomExercice(methode, x.exercice)}</strong>
               <span className="muted">
                 {' '}
-                {x.series.map((s) => `${s.resultat ?? '—'}${s.forcees ? `+${s.forcees}` : ''}`).join(' · ')}
+                {formatResultats(x.series, cibles(e, x))}
               </span>
             </li>
           ))}

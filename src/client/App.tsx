@@ -4,7 +4,7 @@ import { AccueilPage } from './pages/Accueil.tsx';
 import { CarnetDetail, CarnetPage } from './pages/Carnet.tsx';
 import { ConsignePage } from './pages/Consigne.tsx';
 import { EntrainementPage } from './pages/Entrainement.tsx';
-import { BouclePage, NiveauxPage } from './pages/Niveaux.tsx';
+import { BouclePage, BouclesPage, ChangerNiveauPage, NiveauxPage } from './pages/Niveaux.tsx';
 import { ProgresPage } from './pages/Progres.tsx';
 import { PersonnaliseDetail, PersonnalisePage } from './pages/Personnalise.tsx';
 import { PremierLancement } from './pages/Serveur.tsx';
@@ -105,6 +105,8 @@ export function App() {
   if (section === undefined || !methode) return <AccueilPage methode={methode} carnet={carnet} />;
   if (section === 'entrainement') return <EntrainementPage methode={methode} carnet={carnet} />;
   if (section === 'tests') return id ? <TestRun methode={methode} carnet={carnet} testId={id} /> : <TestsPage methode={methode} carnet={carnet} />;
+  if (section === 'niveaux' && id === 'changer') return <ChangerNiveauPage methode={methode} carnet={carnet} />;
+  if (section === 'niveaux' && id === 'boucle') return <BouclesPage methode={methode} carnet={carnet} />;
   if (section === 'niveaux') return <NiveauxPage methode={methode} carnet={carnet} />;
   if (section === 'boucle' && id) return <BouclePage methode={methode} carnet={carnet} niveauId={id} />;
   if (section === 'consigne' && id) return <ConsignePage methode={methode} carnet={carnet} consigneId={id} />;

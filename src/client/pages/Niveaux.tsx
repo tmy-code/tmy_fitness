@@ -9,14 +9,13 @@ import { etapeActuelle, libelleFrequence, niveauActuel, prochainePartie } from '
 import { newId } from '../api.ts';
 import { Layout, NotFound } from '../components.tsx';
 import { confirmAction, showToast, useLeaveGuard } from '../feedback.ts';
-import { formatDate, todayIso } from '../format.ts';
+import { formatCible, formatDate, todayIso } from '../format.ts';
 import { nomExercice } from '../lookup.ts';
 import { navigate } from '../router.ts';
 import { enqueue } from '../store.ts';
 
 export function NiveauxPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
   const actuel = niveauActuel(methode, carnet);
-  const etape = etapeActuelle(carnet.parcours);
   const annulable = changementAnnulable(carnet);
   const nomNiveau = (id: string) => methode.niveaux.find((n) => n.id === id)?.nom ?? id;
   return (
@@ -38,29 +37,74 @@ export function NiveauxPage({ methode, carnet }: { methode: Methode; carnet: Car
           </button>
         </section>
       ) : null}
-      {actuel ? <NiveauActuel methode={methode} carnet={carnet} niveau={actuel} /> : <p className="muted">Aucun Niveau commencé.</p>}
+      {actuel ? (
+        <>
+          <div className="row-actions">
+            <a className="button button-secondary" href="#/niveaux/changer">
+              Changer de niveau
+            </a>
+            <a className="button button-secondary" href="#/niveaux/boucle">
+              Boucles
+            </a>
+          </div>
+          <NiveauActuel methode={methode} carnet={carnet} niveau={actuel} />
+        </>
+      ) : (
+        <ChoixNiveau methode={methode} carnet={carnet} />
+      )}
+    </Layout>
+  );
+}
 
-      <section>
-        <h2>Changer de niveau</h2>
-        <p className="muted small">Passer au Niveau suivant, ou à n’importe quel autre.</p>
-        {methode.niveaux.map((n) => (
-          <button
-            type="button"
-            key={n.id}
-            className={`card choice ${n.id === actuel?.id ? 'card-accent' : ''}`}
-            disabled={n.id === actuel?.id}
-            onClick={async () => {
-              if (!(await confirmAction(`Commencer le ${n.nom} aujourd’hui ?`, { confirm: 'Commencer', danger: false }))) return;
-              void enqueue({ kind: 'parcours', data: { id: newId(), niveau: n.id, debut: todayIso(), boucle: false } });
-              navigate('/');
-            }}
-          >
-            <strong>{n.nom}</strong>
-            {n.frequence ? <span className="muted small"> · {libelleFrequence(n.frequence)}</span> : null}
-            {n.id === actuel?.id && etape ? <span className="muted small"> · actuel depuis le {formatDate(etape.debut)}</span> : null}
-          </button>
-        ))}
-      </section>
+export function ChangerNiveauPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
+  return (
+    <Layout title="Changer de niveau" back="/niveaux">
+      <ChoixNiveau methode={methode} carnet={carnet} />
+    </Layout>
+  );
+}
+
+function ChoixNiveau({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
+  const actuel = niveauActuel(methode, carnet);
+  const etape = etapeActuelle(carnet.parcours);
+  return (
+    <>
+      <p className="muted small">Passer au Niveau suivant, ou à n’importe quel autre.</p>
+      {methode.niveaux.map((n) => (
+        <button
+          type="button"
+          key={n.id}
+          className={`card choice ${n.id === actuel?.id ? 'card-accent' : ''}`}
+          disabled={n.id === actuel?.id}
+          onClick={async () => {
+            if (!(await confirmAction(`Commencer le ${n.nom} aujourd’hui ?`, { confirm: 'Commencer', danger: false }))) return;
+            void enqueue({ kind: 'parcours', data: { id: newId(), niveau: n.id, debut: todayIso(), boucle: false } });
+            navigate('/');
+          }}
+        >
+          <strong>{n.nom}</strong>
+          {n.frequence ? <span className="muted small"> · {libelleFrequence(n.frequence)}</span> : null}
+          {n.id === actuel?.id && etape ? <span className="muted small"> · actuel depuis le {formatDate(etape.debut)}</span> : null}
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function BouclesPage({ methode, carnet }: { methode: Methode; carnet: Carnet }) {
+  const actuel = niveauActuel(methode, carnet);
+  return (
+    <Layout title="Boucles" back="/niveaux">
+      {actuel ? (
+        <section>
+          <p className="muted small">Recommencer un Niveau depuis le début, environ 35 % sous vos meilleures performances.</p>
+          {methode.niveaux.slice(0, methode.niveaux.findIndex((n) => n.id === actuel.id) + 1).map((n) => (
+            <a className="card choice" key={n.id} href={`#/boucle/${n.id}`}>
+              Boucler le <strong>{n.nom}</strong>
+            </a>
+          ))}
+        </section>
+      ) : null}
 
       {methode.bouclesAugmentees.map((b) => (
         <section className="card" key={b.id}>
@@ -82,18 +126,6 @@ export function NiveauxPage({ methode, carnet }: { methode: Methode; carnet: Car
           </ol>
         </section>
       ))}
-
-      {actuel ? (
-        <section>
-          <h2>Boucle</h2>
-          <p className="muted small">Recommencer un Niveau depuis le début, environ 35 % sous vos meilleures performances.</p>
-          {methode.niveaux.slice(0, methode.niveaux.findIndex((n) => n.id === actuel.id) + 1).map((n) => (
-            <a className="card choice" key={n.id} href={`#/boucle/${n.id}`}>
-              Boucler le <strong>{n.nom}</strong>
-            </a>
-          ))}
-        </section>
-      ) : null}
     </Layout>
   );
 }
@@ -102,7 +134,7 @@ function NiveauActuel({ methode, carnet, niveau }: { methode: Methode; carnet: C
   const programme = niveau.organisation === 'programmes' ? prochainePartie(niveau, carnet).id : null;
   return (
     <section>
-      <h2>{niveau.nom}</h2>
+      <h2 className="sous-titre">{niveau.nom}</h2>
       {niveau.note ? <p className="consigne-note">{niveau.note}</p> : null}
       {niveau.parties.map((p) => (
         <div className={`card ${p.id === programme ? 'card-accent' : ''}`} key={p.id}>
@@ -161,7 +193,7 @@ export function BouclePage({ methode, carnet, niveauId }: { methode: Methode; ca
   }
 
   return (
-    <Layout title={`Boucle · ${niveau.nom}`} back="/niveaux" entry>
+    <Layout title={`Boucle · ${niveau.nom}`} back="/niveaux/boucle" entry>
       <p className="muted">Objectifs de départ suggérés (≈ 65 % de vos meilleures séries). Ajustez si besoin.</p>
       {lignes.map((l) => (
         <div className="card" key={l.consigne.id}>
@@ -184,7 +216,7 @@ export function BouclePage({ methode, carnet, niveauId }: { methode: Methode; ca
                 />
               ) : (
                 <span key={i} className="muted small">
-                  {s.cible.type}
+                  {formatCible(s.cible)}
                 </span>
               ),
             )}
