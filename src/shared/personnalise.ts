@@ -6,6 +6,22 @@ import type { PointProgres } from './progres.ts';
 
 export const REPOS_DEFAUT = 90;
 
+/** In a Brouillon, a Série filled in ahead (from last time, or copied) is still to be done until ticked or typed over; it is never saved. */
+export type SerieSaisie = SeriePersonnalisee & { aFaire?: boolean };
+
+export function aFaire(s: SerieSaisie): boolean {
+  return s.aFaire === true;
+}
+
+export function rempli(s: SeriePersonnalisee): boolean {
+  return s.type === 'duree' ? s.secondes > 0 : s.reps > 0 || (s.type === 'poids' && s.poids > 0);
+}
+
+/** Séries filled in ahead, marked as still to be done; an empty one stays to be typed. */
+export function aPrevoir(series: SeriePersonnalisee[]): SerieSaisie[] {
+  return series.map((s) => (rempli(s) ? { ...s, aFaire: true } : s));
+}
+
 /** The same name, ignoring case, accents and extra spaces, is the same exercise. */
 export function cleExercice(nom: string): string {
   return nom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
@@ -53,12 +69,12 @@ export function changerType(serie: SeriePersonnalisee, type: TypeSerie): SeriePe
   return type === 'reps' ? { type, reps } : { type, reps, poids: 0 };
 }
 
-/** Without the empty names and notes a cleared field leaves behind, which the schema refuses. */
+/** What gets saved: without the Séries not done, nor the empty names and notes a cleared field leaves behind, which the schema refuses. */
 export function nettoyer(e: EntrainementPersonnalise): EntrainementPersonnalise {
   return {
     ...e,
     nom: e.nom?.trim() || undefined,
-    exercices: e.exercices.map((x) => ({ ...x, note: x.note?.trim() || undefined })),
+    exercices: e.exercices.map((x) => ({ ...x, note: x.note?.trim() || undefined, series: x.series.filter((s) => !aFaire(s)) })).filter((x) => x.series.length > 0),
   };
 }
 
@@ -68,11 +84,13 @@ export function aCompleter(e: EntrainementPersonnalise): string | null {
   for (const [i, x] of e.exercices.entries()) {
     if (!x.nom.trim()) return `Donnez un nom à l’exercice ${i + 1}.`;
     for (const [j, s] of x.series.entries()) {
+      if (aFaire(s)) continue;
       const manque =
         s.type === 'duree' ? (s.secondes ? null : 'la durée') : !s.reps ? 'les répétitions' : s.type === 'poids' && !s.poids ? 'le poids' : null;
       if (manque) return `${x.nom.trim()}, série ${j + 1} : indiquez ${manque}.`;
     }
   }
+  if (nettoyer(e).exercices.length === 0) return 'Cochez « Faite » sur les séries que vous avez faites.';
   return entrainementPersonnalise.safeParse(nettoyer(e)).success ? null : 'Une valeur est trop grande : corrigez-la avant d’enregistrer.';
 }
 

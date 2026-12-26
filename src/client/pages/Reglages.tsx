@@ -117,8 +117,8 @@ function ImagesExercices({ methode }: { methode: Methode }) {
         {methode.exercices.map((e) => (
           <li key={e.code}>
             <button type="button" className="link" onClick={() => setOuvert(ouvert === e.code ? null : e.code)}>
-              {avecImage.has(e.code) ? '🖼 ' : ''}
               {nomExercice(methode, e.code)}
+              {avecImage.has(e.code) ? <span className="muted small"> · avec image</span> : null}
             </button>
             {ouvert === e.code ? (
               <div className="liste-images-detail">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EntrainementPersonnalise, ExercicePersonnalise, SeriePersonnalisee } from './carnet.ts';
-import { aCompleter, changerType, cleExercice, exercicesConnus, nouvelExercice, progresPersonnalise, REPOS_DEFAUT, serieSuivante } from './personnalise.ts';
+import { aCompleter, aPrevoir, changerType, cleExercice, exercicesConnus, nettoyer, nouvelExercice, progresPersonnalise, REPOS_DEFAUT, serieSuivante, type SerieSaisie } from './personnalise.ts';
 import { diagnosticNiveau } from './stagnation.ts';
 import { ligneFrequence, prochainePartie } from './prochain.ts';
 import { objectifsAvecReglages } from './seance.ts';
@@ -45,6 +45,21 @@ describe('exercise names and prefill', () => {
     expect(changerType(poids(8, 20), 'reps')).toEqual(reps(8));
     expect(changerType(poids(8, 20), 'duree')).toEqual(duree(0));
     expect(changerType(duree(60), 'poids')).toEqual(poids(0, 0));
+  });
+});
+
+describe('Séries filled in ahead', () => {
+  it('saves only the Séries done, and drops an exercise with none', () => {
+    const [a, b] = aPrevoir([reps(8), reps(8)]);
+    const faite: SerieSaisie = { ...a!, aFaire: undefined };
+    const e = seance('p', '2026-11-02', [exercice('Presse', [faite, b!]), exercice('Tirage', aPrevoir([reps(5)]))]);
+    expect(nettoyer(e).exercices.map((x) => [x.nom, x.series])).toEqual([['Presse', [reps(8)]]]);
+    expect(aCompleter(e)).toBeNull();
+  });
+
+  it('asks for a tick when nothing is done, and leaves an empty Série to be typed', () => {
+    expect(aCompleter(seance('p', '2026-11-02', [exercice('Presse', aPrevoir([reps(8)]))]))).toBe('Cochez « Faite » sur les séries que vous avez faites.');
+    expect(aPrevoir([reps(0)])).toEqual([reps(0)]);
   });
 });
 

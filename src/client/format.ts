@@ -1,4 +1,4 @@
-import type { SeriePersonnalisee } from '../shared/carnet.ts';
+import type { SerieFaite, SeriePersonnalisee } from '../shared/carnet.ts';
 import { enSecondes, type Cible } from '../shared/methode.ts';
 
 /** Today's date on the phone, as YYYY-MM-DD in local time. */
@@ -14,6 +14,14 @@ const dateFormatAnnee = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day
 export function formatDate(iso: string, now = new Date()): string {
   const format = iso.startsWith(`${now.getFullYear()}-`) ? dateFormat : dateFormatAnnee;
   return format.format(new Date(`${iso}T12:00:00`));
+}
+
+const moisFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+
+/** "Octobre 2025". */
+export function formatMois(iso: string): string {
+  const mois = moisFormat.format(new Date(`${iso}T12:00:00`));
+  return mois.charAt(0).toUpperCase() + mois.slice(1);
 }
 
 /** 90 → "1 min 30", 45 → "45 s". */
@@ -48,6 +56,16 @@ export function formatObjectif(cible: Cible, objectif: number | null, aBattre: n
   return cible.type === 'reps' && objectif !== null ? `${objectif} rép.` : formatValeur(cible, objectif);
 }
 
+/** The Résultats of one Exercice: "8 / 8 + 2 / 7 rép." or "1 min / 45 s". No unit when a Cible is no longer in the Méthode. */
+export function formatResultats(series: SerieFaite[], cibles: (Cible | undefined)[]): string {
+  const textes = series.map((s, i) => {
+    const cible = cibles[i];
+    const valeur = cible ? formatValeur(cible, s.resultat) : String(s.resultat ?? '—');
+    return s.forcees ? `${valeur} + ${s.forcees}` : valeur;
+  });
+  return textes.join(' / ') + (cibles.every((c) => c && !enSecondes(c)) ? ' rép.' : '');
+}
+
 export function pluriel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -57,6 +75,11 @@ const poidsFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
 /** 22.5 → "22,5 kg". */
 export function formatPoids(kg: number): string {
   return `${poidsFormat.format(kg)} kg`;
+}
+
+/** Added weight, or an élastique's help: "+5 kg", "-10 kg". */
+export function formatLest(kg: number): string {
+  return `${kg > 0 ? '+' : ''}${formatPoids(kg)}`;
 }
 
 function formatSerie(s: SeriePersonnalisee): string {

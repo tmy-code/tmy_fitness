@@ -23,11 +23,13 @@ a {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   margin: 0;
 }
 
-h2 {
+h2,
+h3 {
   font-size: 1.1rem;
 }
 
@@ -721,6 +723,21 @@ textarea:disabled {
   margin: 4px 0;
 }
 
+/* "+ lest" and "+ note": side by side with room between them; once open, a field takes the whole line. */
+.liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.liens .link {
+  min-height: 48px;
+}
+
+.liens .field {
+  flex: 1 1 100%;
+}
+
 /* Clear of the harmless buttons above. */
 .fin-seance {
   margin-top: 24px;
@@ -761,6 +778,14 @@ textarea:disabled {
   text-decoration: none;
 }
 
+.small + .ligne-consigne {
+  margin-top: 8px;
+}
+
+.ligne-consigne .small {
+  white-space: nowrap;
+}
+
 .departs {
   display: flex;
   flex-wrap: wrap;
@@ -771,6 +796,18 @@ textarea:disabled {
 .departs input {
   width: 72px;
   text-align: center;
+}
+
+/* --- Carnet --- */
+
+.recherche {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.mois,
+.sous-titre {
+  margin-bottom: 12px;
 }
 
 /* --- Progrès --- */
@@ -802,9 +839,16 @@ textarea:disabled {
   stroke-width: 1;
 }
 
+/* In the chart's own units, scaled with it: about 13px on a phone, 18px on a wide screen. */
 .chart-axis {
   fill: var(--text-2);
-  font-size: 10px;
+  font-size: 13px;
+}
+
+@media (min-width: 600px) {
+  .chart-axis {
+    font-size: 9px;
+  }
 }
 
 .chart-line {
@@ -1083,6 +1127,21 @@ a.card:active,
   width: 48px;
   min-height: 48px;
   padding: 0;
+}
+
+.serie-perso-faite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-right: 16px;
+  cursor: pointer;
+}
+
+.serie-perso-faite input {
+  min-height: 0;
+  width: 22px;
+  height: 22px;
 }
 
 .serie-perso-repos {

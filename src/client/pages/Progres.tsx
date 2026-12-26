@@ -75,7 +75,7 @@ export function ProgresPage({ methode, carnet }: { methode: Methode; carnet: Car
 
 const W = 340;
 const H = 180;
-const PAD = { top: 12, right: 12, bottom: 24, left: 32 };
+const PAD = { top: 12, right: 12, bottom: 24, left: 42 };
 
 /** A single-series line: total per Entraînement, with Mini-boucle and Boucle markers. Tap a point for its values. */
 function Graphique({
@@ -141,7 +141,8 @@ function Graphique({
           time(m.date) >= t0 && time(m.date) <= t1 ? (
             <g key={i}>
               <line className="chart-marker" x1={x(m.date)} x2={x(m.date)} y1={PAD.top} y2={H - PAD.bottom} />
-              <text className="chart-axis" x={x(m.date) + 3} y={PAD.top + 8}>
+              {/* Near the right edge the name goes to the left of its line, or it would be cut off. */}
+              <text className="chart-axis" x={x(m.date) + (x(m.date) > W - 90 ? -3 : 3)} y={PAD.top + 8} textAnchor={x(m.date) > W - 90 ? 'end' : 'start'}>
                 {m.kind === 'boucle' ? 'Boucle' : 'Mini-boucle'}
               </text>
             </g>

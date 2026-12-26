@@ -4,6 +4,7 @@ import type { Methode } from '../../shared/methode.ts';
 import { newId } from '../api.ts';
 import { Layout, NotFound } from '../components.tsx';
 import { useEcranAllume } from '../device.ts';
+import { showToast } from '../feedback.ts';
 import { formatDate, formatDuree, todayIso } from '../format.ts';
 import { navigate } from '../router.ts';
 import { enqueue } from '../store.ts';
@@ -41,6 +42,7 @@ export function RoutineRun({ methode, routineId }: { methode: Methode; routineId
   function terminer() {
     void enqueue({ kind: 'entrainement', data: { id: newId(), date: todayIso(), kind: 'souplesse', routine: routine!.id, termine: true, exercices: [] } });
     navigate('/souplesse', { replace: true });
+    showToast('Routine enregistrée');
   }
 
   return (
